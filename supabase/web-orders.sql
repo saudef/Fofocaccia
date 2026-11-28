@@ -20,3 +20,13 @@ create policy "website may add a web order" on public.docs
 
 -- The table trigger stores auth.uid() in updated_by; for anonymous inserts that is null, which the column allows.
 -- To switch the hand-off off: drop policy "website may add a web order" on public.docs;
+
+-- Day-by-day availability. The Tracker's "Days" editor (Web orders tab) keeps one document, public/days:
+--   {"days": {"2026-12-04": {"closed": true}, "2026-12-05": {"left": 3}}, "updated_at": "..."}
+-- The website reads it with the public key to say "we're full that day" or "3 left" next to the date picker.
+-- Only that one path is readable; everything else in the table stays private.
+drop policy if exists "website may read the days" on public.docs;
+create policy "website may read the days" on public.docs
+  for select to anon
+  using (path = 'public/days');
+

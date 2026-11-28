@@ -69,3 +69,8 @@ Settings → **Copy backup JSON** copies everything; **Import backup** restores 
 - Receipts are bilingual **simplified tax invoices** with the seller's VAT and CR numbers, address, date and time, a Code128 barcode and the ZATCA phase-1 QR. Add a buyer VAT number on the order to issue a full **tax invoice**.
 - Issued invoices are locked. To cancel or correct one, open its receipt and press **Issue credit note**: a numbered `CN-…` note reverses it in full, then record a corrected order.
 - Records must be kept for 6 years. The dashboard warns when no backup has been taken for 30 days; Copy backup JSON and the Excel export both count as a backup.
+
+### Days and replies (website hand-off, continued)
+
+The Web orders tab has a **Days** editor: mark a day closed or set the slots left, and the website shows it next to its date picker and refuses closed days. It is one document, `public/days`, which the website reads with the public key once the `website may read the days` policy in `supabase/web-orders.sql` has been run. Each web order card also has **Reply on WhatsApp**, which opens the customer's chat with the confirmation written out (items, day, delivery or pickup, total), and **Copy reply** for customers who left no number.
+

@@ -509,7 +509,7 @@ async function boot(){
     const conn = await store.connect(); db = conn.db; user = conn.email; $("#tabs").hidden = false; $("#xlsBtn").hidden = false; $("#outBtn").hidden = false; render();
   } else { // no database configured: keep data in this browser only
     try { Object.keys(docs).forEach(k=>{ const v = localStorage.getItem("fofo."+k); if(v){ const b=JSON.parse(v); if(k==="settings") S.settings=b; else if(k==="goals") S.goals=b.months||{}; else S[k]=b.items||[]; } });
-      ["orders","expenses","wastage","customers","filings","weborders"].forEach(k=>{ const v=localStorage.getItem("fofo."+k); if(v) S[k]=JSON.parse(v); }); } catch(e){}
+      ["orders","expenses","wastage","customers","filings","weborders","days"].forEach(k=>{ const v=localStorage.getItem("fofo."+k); if(v) S[k]=JSON.parse(v); }); } catch(e){}
     render();
   }
   if (db){ S.dbOn = true; S.canWrite = true;
@@ -517,6 +517,7 @@ async function boot(){
     const firstLoad = () => { if (pendingDocs<=0 || --pendingDocs>0) return; S.ready=true; if (!S.settings) applySeed(); render(); };
     Object.entries(docs).forEach(([k,p]) => db.doc(p).onSnapshot(snap => { if(snap.exists){ const b = JSON.parse(JSON.stringify(snap.data())); if(k==="settings") S.settings={...DEFAULT_SETTINGS,...b}; else if(k==="goals") S.goals=b.months||{}; else S[k]=b.items||[]; } if (pendingDocs>0) firstLoad(); else if (snap.exists) renderSoon(); }, e=>{ console.warn(k,e); if (pendingDocs>0) firstLoad(); }));
     ["orders","expenses","wastage","customers","filings","weborders"].forEach(c => db.collection(c).onSnapshot(snap => { S[c] = snap.docs.map(d=>({id:d.id, ...JSON.parse(JSON.stringify(d.data()))})); renderSoon(); }, e=>console.warn(c,e)));
+    db.doc("public/days").onSnapshot(snap => { S.days = snap.exists ? (JSON.parse(JSON.stringify(snap.data())).days||{}) : {}; renderSoon(); }, e=>console.warn("days",e));
     setTimeout(()=>{ if (!S.ready){ S.ready=true; render(); } }, 20000); // never seed on a timeout: a slow load must not overwrite saved data
   } else { S.ready=true; applySeed(); render(); }
 }
@@ -623,14 +624,16 @@ dash(){ const D=C.dash, X=C.dx, t=D.tot, b=C.bs(D.to+"-31"); const losing = C.me
 
 web(){ const list = [...(S.weborders||[])].sort((a,b)=> String(b.created_at||"").localeCompare(String(a.created_at||""))); const fresh = list.filter(w=>(w.status||"new")==="new"), done = list.filter(w=>(w.status||"new")!=="new");
   const when = iso => { if(!iso) return ""; const d = new Date(iso); return isNaN(d) ? esc(String(iso)) : d.toLocaleString("en-GB",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}); };
-  const wa = w => { const p = String((w.customer||{}).phone||"").replace(/\D/g,""); if(!p) return ""; const n = p.startsWith("966") ? p : (p.startsWith("0") ? "966"+p.slice(1) : p); const txt = `Hi${(w.customer||{}).name? " "+String(w.customer.name).trim():""}, thank you for your FoFocaccia order ${w.ref||w.id}. `; return `<a class="btn sec" style="padding:4px 10px" target="_blank" rel="noopener" href="https://wa.me/${n}?text=${encodeURIComponent(txt)}">💬 WhatsApp</a>`; };
+  const wa = w => { const p = String((w.customer||{}).phone||"").replace(/\D/g,""); const n = p ? (p.startsWith("966") ? p : (p.startsWith("0") ? "966"+p.slice(1) : p)) : ""; const txt = webReplyText(w);
+    return (n ? `<a class="btn" style="padding:4px 10px" target="_blank" rel="noopener" href="https://wa.me/${n}?text=${encodeURIComponent(txt)}">💬 Reply on WhatsApp</a>` : "") + `<button class="btn sec" style="padding:4px 10px" data-act="webCopyReply" data-ref="${esc(w.id)}">Copy reply</button>`; };
   const card = w => `<div class="card" style="display:grid;gap:8px">
     <div class="row" style="align-items:baseline"><b style="font-size:16px;letter-spacing:.03em">${esc(w.ref||w.id)}</b><span class="note">${when(w.created_at)}</span><span class="grow"></span>${(w.status||"new")==="new" ? `<span class="pill warn">New</span>` : w.status==="accepted" ? `<span class="pill ok">Accepted${w.receiptNo? " · "+esc(w.receiptNo):""}</span>` : `<span class="pill">Dismissed</span>`}</div>
-    <div class="kv" style="grid-template-columns:auto 1fr"><span>Customer</span><b>${esc((w.customer||{}).name||"—")}${(w.customer||{}).phone? ` · <span dir="ltr">${esc(w.customer.phone)}</span>`:""}</b><span>For</span><b>${esc(w.date||"—")} · ${w.fulfilment==="pickup"?"Pickup":"Delivery"}${w.area? " · "+esc(w.area):""}</b>${w.national_address && w.national_address.code ? `<span>National address</span><b><span dir="ltr">${esc(w.national_address.code)}</span>${w.national_address.text? " · "+esc(w.national_address.text):""}${w.national_address.maps? ` · <a href="${esc(w.national_address.maps)}" target="_blank" rel="noopener">map</a>`:""}</b>` : ""}${w.notes?`<span>Notes</span><b style="font-weight:400">${esc(w.notes)}</b>`:""}</div>
+    <div class="kv" style="grid-template-columns:auto 1fr"><span>Customer</span><b>${esc((w.customer||{}).name||"—")}${(w.customer||{}).phone? ` · <span dir="ltr">${esc(w.customer.phone)}</span>`:""}</b><span>For</span><b>${esc(w.date||"—")} · ${w.fulfilment==="pickup"?"Pickup"+(w.pickup_address? " from "+esc(w.pickup_address):""):"Delivery"+(N(w.delivery_fee)? " ("+N(w.delivery_fee)+" SAR)":"")}${w.area? " · "+esc(w.area):""}${w.window? " · "+esc(w.window):""}</b>${w.national_address && w.national_address.code ? `<span>National address</span><b><span dir="ltr">${esc(w.national_address.code)}</span>${w.national_address.text? " · "+esc(w.national_address.text):""}${w.national_address.maps? ` · <a href="${esc(w.national_address.maps)}" target="_blank" rel="noopener">map</a>`:""}</b>` : ""}${w.notes?`<span>Notes</span><b style="font-weight:400">${esc(w.notes)}</b>`:""}</div>
     <table><tr><th>Item</th><th class="n">Qty</th><th class="n">Each</th><th class="n">Total</th></tr>${(w.items||[]).map(i=>`<tr><td>${esc(i.name||"")}${i.kind==="pantry"?" <span class='note'>(jar)</span>":i.kind==="set"?" <span class='note'>(basket)</span>":""}</td>${td(esc(String(i.qty||1)),"n")}${n2(N(i.unit_price))}${n2(N(i.total))}</tr>`).join("")}<tr class="tot"><td>Subtotal (ex-VAT, as shown on the site)</td><td></td><td></td>${n2(N(w.subtotal))}</tr></table>
     <div class="row">${canW() && (w.status||"new")==="new" ? `<button class="btn" data-act="webAccept" data-ref="${esc(w.id)}">Accept → new order</button><button class="btn sec" data-act="webDismiss" data-ref="${esc(w.id)}">Dismiss</button>` : ""}${wa(w)}${w.message? `<details style="font-size:12px;flex-basis:100%"><summary class="note" style="cursor:pointer">Message as sent from the site</summary><pre style="white-space:pre-wrap;font:inherit;margin:6px 0 0">${esc(w.message)}</pre></details>`:""}</div></div>`;
   return `<div class="row"><h2 style="font-size:22px">Web orders</h2><span class="grow"></span><span class="note">${fresh.length} new · ${done.length} handled</span></div>
-  <p class="sub">Orders customers sent from the website. Each lands here the moment they tap "Send order on WhatsApp"; the WhatsApp message is still the order, this is your copy of it. Accept opens the normal order form prefilled with the items, so receipts, VAT and customer memory work as usual.</p>
+  <p class="sub">Orders customers sent from the website. Each lands here the moment they tap "Send order on WhatsApp"; the WhatsApp message is still the order, this is your copy of it. Accept opens the normal order form prefilled with the items, so receipts, VAT and customer memory work as usual. "Reply on WhatsApp" opens the chat with the confirmation already written.</p>
+  ${daysCardHTML()}
   ${fresh.length ? `<div class="cards">${fresh.map(card).join("")}</div>` : `<div class="empty">No new web orders.</div>`}
   ${done.length ? `<details style="margin-top:14px"><summary class="note" style="cursor:pointer">Handled (${done.length})</summary><div class="cards" style="margin-top:10px">${done.slice(0,60).map(card).join("")}</div></details>` : ""}`; },
 
@@ -843,6 +846,9 @@ async function onClick(e){
   const d = b.dataset;
   if (d.act==="webAccept"){ const w = (S.weborders||[]).find(x=>x.id===d.ref); if (!w) return; return openForm("orders", webToOrder(w)); }
   if (d.act==="webDismiss"){ return confirmBox("Dismiss this web order? It stays listed under Handled.", ()=>markWebOrder(d.ref, "dismissed")); }
+  if (d.act==="webCopyReply"){ const w = (S.weborders||[]).find(x=>x.id===d.ref); if (w) copyText(webReplyText(w), "Reply copied — paste it in WhatsApp"); return; }
+  if (d.act==="daySave"){ const date = $("#dayDate").value, mode = $("#dayMode").value, left = N($("#dayLeft").value); if (!date) return toast("Pick a date", true); const days = {...(S.days||{})}; if (mode==="open") delete days[date]; else if (mode==="closed") days[date] = {closed:true}; else days[date] = {left: Math.max(0, left)}; return saveDays(days); }
+  if (d.act==="dayDrop"){ const days = {...(S.days||{})}; delete days[d.ref]; return saveDays(days); }
   if (d.act==="newOrder") return openForm("orders", {date:today(), items:[{item:"",qty:1}], status:"Paid", delivery:true, account:(S.settings.accounts[0]||{}).name||""});
   if (d.act==="newExpense") return openForm("expenses", {date:today(), cat:"Ingredients", account:(S.settings.accounts[0]||{}).name||""});
   if (d.act==="newCustomer") return openForm("customers", {});
@@ -933,11 +939,26 @@ function openMenuForm(){
 
 // ---------------- web orders (dropped in by the website) ----------------
 const normName = s => String(s||"").toLowerCase().replace(/&/g," and ").replace(/[^a-z0-9\u0600-\u06FF]+/g,"");  // "Za’atar & EVOO" and "Zaatar and EVOO" meet in the middle
+/** The confirmation the owner sends back: the order written out, the day, how it arrives, the total, and what happens next. */
+function webReplyText(w){ const name = String((w.customer||{}).name||"").trim(); const items = (w.items||[]).map(i=>`• ${i.qty||1} × ${i.name||""}${(i.contents||[]).length? " ("+i.contents.map(c=>`${c.qty||1} × ${c.name||""}`).join(", ")+")":""}`).join("\n");
+  const fee = N(w.delivery_fee); const total = w.total!=null ? N(w.total) : N(w.subtotal) + (w.fulfilment==="delivery" ? fee : 0);
+  const how = w.fulfilment==="pickup" ? `Pickup${w.pickup_address? " from "+w.pickup_address:""}` : `Delivery${w.area? " to "+w.area:""}${fee? " ("+fee+" SAR)":""}${w.window? ", "+w.window:""}`;
+  return [`Hi${name? " "+name:""}, thank you for your FoFocaccia order ${w.ref||w.id}.`, "", items, "", `For: ${w.date||"—"} · ${how}`, `Total: ${total} SAR`, "", "Reply here to confirm and we’ll send the payment details. We bake on the day."].join("\n"); }
 function webToOrder(w){ const byName = new Map(S.menu.map(m=>[normName(m.name), m.name]));
   const items = (w.items||[]).map(i=>{ const name = byName.get(normName(i.name)); const qty = N(i.qty)||1; return name ? {item:name, qty} : {custom:true, item:"", name:i.name||"Item", price:N(i.unit_price), qty}; });
   const na = w.national_address && w.national_address.code ? `National address: ${w.national_address.code}${w.national_address.text? " ("+w.national_address.text+")":""}` : "";
   const notes = [`Web order ${w.ref||w.id}`, w.area? "Area: "+w.area : "", na, w.notes||""].filter(Boolean).join(" · ");
   return {date: w.date || today(), customer: String((w.customer||{}).name||"").trim(), phone: String((w.customer||{}).phone||"").trim(), items: items.length? items : [{item:"",qty:1}], delivery: w.fulfilment!=="pickup", status:"Unpaid", account:(S.settings.accounts[0]||{}).name||"", notes, webRef: w.id}; }
+/** Day-by-day availability the website reads: closed days and slots left, one small document. */
+async function saveDays(days){ S.days = days; const body = {days, updated_at: new Date().toISOString()};
+  if (!db){ try{ localStorage.setItem("fofo.days", JSON.stringify(days)); }catch(e){} toast("Saved in this browser"); return render(); }
+  try { await db.doc("public/days").set(body); toast("Days saved — the website shows them within a minute"); } catch(e){ toast("Could not save the days: "+(e.message||e.code), true); } render(); }
+function daysCardHTML(){ const today = new Date().toISOString().slice(0,10); const entries = Object.entries(S.days||{}).filter(([d])=>d>=today).sort();
+  const rows = entries.length ? entries.map(([d,v])=>`<tr><td>${esc(d)}</td><td>${v.closed||v.left===0? '<span class="pill warn">Closed</span>' : `<span class="pill ok">${esc(String(v.left))} left</span>`}</td><td class="n">${canW()? `<button class="btn sec" style="padding:2px 8px" data-act="dayDrop" data-ref="${esc(d)}">Open again</button>`:""}</td></tr>`).join("") : `<tr><td colspan="3" class="note">No limits set. Every day from the day after tomorrow is open.</td></tr>`;
+  return `<details class="card" style="margin-bottom:12px"><summary style="cursor:pointer;font-weight:600">Days: close a day or set slots left</summary>
+    <p class="sub" style="margin-top:6px">What you set here shows next to the date picker on the website ("we’re full that day", "3 left") and a closed day cannot be chosen there. Leave a day alone to keep it open.</p>
+    ${canW()? `<div class="row" style="gap:8px;flex-wrap:wrap;align-items:end"><label class="note" style="display:grid;gap:3px">Date<input class="in" type="date" id="dayDate" min="${today}"></label><label class="note" style="display:grid;gap:3px">Status<select class="in" id="dayMode"><option value="closed">Closed</option><option value="limited">Limited: slots left</option><option value="open">Open (remove limit)</option></select></label><label class="note" style="display:grid;gap:3px">Slots left<input class="in" type="number" id="dayLeft" min="0" step="1" value="3" style="width:90px"></label><button class="btn" data-act="daySave">Save day</button></div>`:""}
+    <table style="margin-top:8px"><tr><th>Day</th><th>Status</th><th></th></tr>${rows}</table></details>`; }
 async function markWebOrder(ref, status, extra){ const idx = (S.weborders||[]).findIndex(x=>x.id===ref); if (idx<0) return; const body = {...S.weborders[idx], ...(extra||{}), status, handledAt: new Date().toISOString(), handledBy: user||""}; delete body.id;
   S.weborders[idx] = {...body, id:ref};
   if (!db){ try{ localStorage.setItem("fofo.weborders", JSON.stringify(S.weborders)); }catch(e){} return render(); }
