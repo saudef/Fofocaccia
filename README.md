@@ -78,3 +78,7 @@ The Web orders tab has a **Days** editor: mark a day closed or set the slots lef
 
 The cashier and the order form have a **No VAT on this sale** switch. A sale marked this way carries no VAT at all: the prices are charged as entered, the delivery fee is untaxed, the receipt is a plain receipt rather than a tax invoice, and the sale adds nothing to the VAT owed to ZATCA or to the quarterly return. Use it for sales that are outside the VAT net; the switch is locked once the receipt is numbered, like everything else on an issued receipt.
 
+### Leaving the VAT register
+
+Set **VAT registration ended on** (Settings → Business & VAT) to the first day without VAT. Sales and expenses before that day keep their VAT, so past invoices, the VAT return helper and the ZATCA figures stay as filed; from that day on every receipt is a plain receipt with no VAT line, no VAT number and no QR code, the "No VAT on this sale" switch disappears because it has nothing left to do, and no further quarterly returns are listed. Do not switch "VAT registered" to No for a business that was registered: that would strip VAT from the past as well.
+
