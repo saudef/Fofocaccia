@@ -74,3 +74,7 @@ Settings → **Copy backup JSON** copies everything; **Import backup** restores 
 
 The Web orders tab has a **Days** editor: mark a day closed or set the slots left, and the website shows it next to its date picker and refuses closed days. It is one document, `public/days`, which the website reads with the public key once the `website may read the days` policy in `supabase/web-orders.sql` has been run. Each web order card also has **Reply on WhatsApp**, which opens the customer's chat with the confirmation written out (items, day, delivery or pickup, total), and **Copy reply** for customers who left no number.
 
+### A sale without VAT
+
+The cashier and the order form have a **No VAT on this sale** switch. A sale marked this way carries no VAT at all: the prices are charged as entered, the delivery fee is untaxed, the receipt is a plain receipt rather than a tax invoice, and the sale adds nothing to the VAT owed to ZATCA or to the quarterly return. Use it for sales that are outside the VAT net; the switch is locked once the receipt is numbered, like everything else on an issued receipt.
+
