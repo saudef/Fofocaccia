@@ -82,3 +82,7 @@ The cashier and the order form have a **No VAT on this sale** switch. A sale mar
 
 Set **VAT registration ended on** (Settings → Business & VAT) to the first day without VAT. Sales and expenses before that day keep their VAT, so past invoices, the VAT return helper and the ZATCA figures stay as filed; from that day on every receipt is a plain receipt with no VAT line, no VAT number and no QR code, the "No VAT on this sale" switch disappears because it has nothing left to do, and no further quarterly returns are listed. Do not switch "VAT registered" to No for a business that was registered: that would strip VAT from the past as well.
 
+### Freelance licence instead of a CR
+
+FoFocaccia now operates under a Freelance document (وثيقة العمل الحر) from the Ministry of Human Resources and Social Development rather than a commercial registration. In Settings → Receipts, put the document code (`FL-794143816`) in the licence number field and the receipt prints "Freelance Licence · وثيقة العمل الحر" instead of "CR No."; put the registered name from the document in the registered-name field; set the licence expiry (4 August 2027) and the dashboard reminds you to renew from 60 days before. Clear the VAT number field once the VAT registration has ended. The live settings are yours to change in the dashboard; the defaults in the code only apply to a fresh install.
+
