@@ -90,6 +90,12 @@ function connect(){
   });
 }
 async function signOut(){ try { await client().auth.signOut(); } catch (e){} location.reload(); }
-const FofoStore = { configured, connect, signOut, email: null };
+// Call one of the project's Edge Functions as the signed-in user; resolves with its JSON, or throws with its error text.
+async function invoke(name, body){
+  const { data, error } = await client().functions.invoke(name, { body });
+  if (error){ let msg = error.message || String(error); try { const j = await error.context.json(); if (j && j.error) msg = j.error; } catch (e){} const err = new Error(msg); err.status = error.context && error.context.status; throw err; }
+  return data;
+}
+const FofoStore = { configured, connect, signOut, invoke: configured ? invoke : null, email: null };
 window.FofoStore = FofoStore;
 })();

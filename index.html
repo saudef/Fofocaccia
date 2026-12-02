@@ -38,6 +38,7 @@ main{padding-block:16px 48px;padding-inline:16px;max-width:1500px;margin:0 auto}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .grow{flex:1 1 auto}
 .btn{background:var(--olive);color:#fff;border:0;border-radius:8px;padding:8px 14px;font:inherit;font-weight:600;cursor:pointer}
+.btn:disabled{opacity:.45;cursor:not-allowed}
 .btn.sec{background:var(--panel2);color:var(--fg);border:1px solid var(--line)}
 .btn.danger{background:var(--red)}
 .btn:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
@@ -147,7 +148,7 @@ const f2 = n => (Math.round(n*100)/100).toLocaleString("en",{minimumFractionDigi
 const PAY_LABEL = {"Bank account":"Bank transfer","Cash on hand":"Cash","Payment links / card":"Card / payment link"};
 function receiptOf(o){ // o = calculated order from C.orders
   const c = rcfg(); const rate = o.rate!=null ? o.rate : C.rate; const div = o.div || C.DIV;
-  return {no:o.receiptNo||null, date:o.date, customer:o.customer||"", phone:o.phone||"", payment: PAY_LABEL[o.account]||o.account||"Paid", delivery:o.delivery!==false, fee:o.feeN, feeVat:!!o.feeVat, disc:o.discN, notes:o.notes||"", payLink:o.payLink||"", time:o.time||"", buyerVat:(o.buyerVat||"").trim(), buyerAddr:(o.buyerAddr||"").trim(), creditRef:o.creditRef||"",
+  return {no:o.receiptNo||null, date:o.date, customer:o.customer||"", phone:o.phone||"", payment: o.status==="Unpaid" ? "Payment due" : (PAY_LABEL[o.account]||o.account||"Paid"), delivery:o.delivery!==false, fee:o.feeN, feeVat:!!o.feeVat, disc:o.discN, notes:o.notes||"", payLink:o.payLink||"", time:o.time||"", buyerVat:(o.buyerVat||"").trim(), buyerAddr:(o.buyerAddr||"").trim(), creditRef:o.creditRef||"",
     lines:o.items.map(i=>({name:i.label, qty:N(i.qty)||1, unit: i.custom ? N(i.price)/div : N((C.menu[i.item]||{}).price)/div})), net:o.net, vat:o.vat, total:o.total, rate, cfg:c}; }
 function qrDataUrl(text, size){ const host = $("#qrhost"); host.innerHTML = ""; if (!window.QRCode) return null; try { new window.QRCode(host, {text, width:size, height:size, correctLevel: window.QRCode.CorrectLevel.M}); const cv = host.querySelector("canvas"); return cv ? cv.toDataURL("image/png") : null; } catch(e){ return null; } }
 function tlv(tag, str){ const b = new TextEncoder().encode(str); return [tag, b.length, ...b]; }
@@ -539,7 +540,7 @@ function editing(){ const a = document.activeElement; return !!(a && a.closest &
 function renderSoon(){ // called when the shared store pushes new data: wait if a field is being edited so the redraw does not wipe what is being typed
   if (!editing()){ S._deferred = false; return render(); }
   if (S._deferred) return; S._deferred = true; const a = document.activeElement; a.addEventListener("blur", ()=>{ if (S._deferred) render(); }, {once:true}); }
-setInterval(()=>{ if (S._deferred && !editing()) render(); }, 800); if (location.protocol==="file:") window.__renderSoon = renderSoon; window.__fofo = { get S(){ return S; }, get C(){ return C; } };
+setInterval(()=>{ if (S._deferred && !editing()) render(); }, 800); if (location.protocol==="file:") window.__renderSoon = renderSoon; window.__fofo = { get S(){ return S; }, get C(){ return C; }, receiptOf };
 function render(){
   S._deferred = false;
   renderTabs();
@@ -578,7 +579,7 @@ function barChart(series, labels, colors){ // simple grouped column chart, to sc
 function newCashDraft(){ S.cash = {date: today(), customer:"", phone:"", items:[{item:"",qty:1}], delivery:true, account:(S.settings?.accounts?.[0]||{}).name||"", notes:"", payLink:"", receiptNo:null, id:null}; }
 const views = {
 cashier(){ if (!S.cash) newCashDraft(); const r = S.cash; const known = knownCustomers(); const o = C.enrich(r); const R = receiptOf(o); const issued = !!r.receiptNo;
-  return `<div class="grid2" style="grid-template-columns:minmax(0,1fr) minmax(0,400px);align-items:start"><div class="panel"><h2>${issued? "Receipt "+esc(r.receiptNo)+" — issued" : "New sale"}</h2><p class="sub">Builds the receipt and records the order at the same time. Customers and phone numbers are remembered.</p>
+  return `${agentHTML()}<div class="grid2" style="grid-template-columns:minmax(0,1fr) minmax(0,400px);align-items:start"><div class="panel"><h2>${issued? "Receipt "+esc(r.receiptNo)+" — issued" : "New sale"}</h2><p class="sub">Builds the receipt and records the order at the same time. Customers and phone numbers are remembered.</p>
     <form id="cash" class="form">
       <label>Date<input class="in" id="c_date" type="date" value="${esc(r.date)}" ${issued?"disabled":""}></label>
       <label>Customer<input class="in" id="c_customer" list="cCust" autocomplete="off" value="${esc(r.customer)}" ${issued?"disabled":""}><datalist id="cCust">${known.map(k=>`<option value="${esc(k.name)}">`).join("")}</datalist></label>
@@ -828,7 +829,7 @@ function collectCash(){ const r = S.cash; const g = id => $(id)?.value;
   if (!r.receiptNo){ r.date = g("#c_date"); r.customer = (g("#c_customer")||"").trim(); r.phone = (g("#c_phone")||"").trim(); r.account = g("#c_account"); r.delivery = $("#c_delivery").checked; r.noVat = !!$("#c_noVat")?.checked; r.notes = g("#c_notes"); r.time = g("#c_time")||""; r.occasion = g("#c_occasion")||"";
     r.items = [...document.querySelectorAll("[data-cit]")].map((el,k)=>{ const qty = N($(`[data-ciq="${k}"]`).value)||1; if (el.value==="__custom") return {custom:true, item:"", name:($(`[data-cin="${k}"]`)||{}).value||"", price:N(($(`[data-cip="${k}"]`)||{}).value), qty}; return {item:el.value, qty}; }); }
   r.payLink = (g("#c_payLink")||"").trim(); }
-function bindCashier(){ const frm = $("#cash"); const r = S.cash; const known = knownCustomers(); let autoPh = "";
+function bindCashier(){ bindAgent(); const frm = $("#cash"); const r = S.cash; const known = knownCustomers(); let autoPh = "";
   frm.addEventListener("input", e => { collectCash(); const cust = $("#c_customer"), ph = $("#c_phone"); if (e.target===cust && cust){ const k = known.find(c=>c.name.toLowerCase()===cust.value.trim().toLowerCase()); if (k && k.phone && (!ph.value || ph.value===autoPh)){ ph.value = k.phone; autoPh = k.phone; r.phone = k.phone; } }
     const R = receiptOf(C.enrich(r)); drawReceipt($("#rc"), R); const kv = $("#view .kv"); if (kv) kv.innerHTML = `<span>Total before VAT</span><b style="text-align:right">${f2(R.net)}</b><span>${R.rate ? "VAT "+Math.round(R.rate*100)+"%" : "VAT"}</span><b style="text-align:right">${R.rate ? f2(R.vat) : "none"}</b><span>Delivery</span><b style="text-align:right">${f2(R.fee)}</b><span>Total</span><b style="text-align:right">SAR ${f2(R.total)}</b>`; });
   frm.addEventListener("change", e => { if (e.target.matches("[data-cit]")){ collectCash(); render(); } });
@@ -837,15 +838,93 @@ function bindCashier(){ const frm = $("#cash"); const r = S.cash; const known = 
   $("#cNew").onclick = ()=>{ newCashDraft(); render(); };
   frm.addEventListener("submit", async e => { e.preventDefault(); collectCash();
     if (!r.items.some(x=>x.custom? x.name : x.item)){ toast("Add at least one item", true); return; } if (r.items.some(x=>x.custom && !x.name)){ toast("Name the custom item", true); return; } if (!r.date){ toast("Enter a date", true); return; }
-    const {no, next} = nextReceiptNo(); r.receiptNo = no; S.settings.receipt = {...rcfg(), nextNo: next}; saveConfig("settings");
-    const row = {date:r.date, time:r.time||"", occasion:r.occasion||"", customer:r.customer, phone:r.phone, items:r.items, delivery:r.delivery, noVat:!!r.noVat, account:r.account, notes:r.notes, payLink:r.payLink, status:"Paid", receiptNo:no};
-    rememberCustomItems(row); row.id = uid(); r.id = row.id; await saveRow("orders", row); rememberCustomer(row); toast("Saved as receipt "+no); render(); });
+    const row = await issueOrder({...r, status:"Paid"}, row => { r.receiptNo = row.receiptNo; r.id = row.id; }); toast("Saved as receipt "+row.receiptNo); render(); });
   $("#cSavePay")?.addEventListener("click", async ()=>{ collectCash(); const raw = S.orders.find(x=>x.id===r.id); if (raw){ raw.payLink = r.payLink; await saveRow("orders", raw); } toast("Payment link saved"); });
   const cur = () => { collectCash(); return receiptOf(C.enrich(r)); };
   const name = () => `${r.receiptNo||"receipt"}${r.customer? "_"+r.customer.replace(/[^\w\u0600-\u06FF]+/g,"-"):""}`;
   $("#cPng").onclick = () => saveCanvas($("#rc"), "png", name()); $("#cPdf").onclick = () => saveCanvas($("#rc"), "pdf", name());
   $("#cLink").onclick = async () => copyText(await customerLink(cur()), "Customer link copied — paste it into WhatsApp");
   $("#cMsg").onclick = async () => { const R = cur(); const link = await customerLink(R); copyText([`Hi${R.customer? " "+R.customer:""}, thank you for your FoFocaccia order 🫓`, `Receipt ${R.no}: ${f2(R.total)} SAR`, `View your receipt: ${link}`, R.payLink? `Pay here: ${R.payLink}`:"", "", receiptText(R)].join("\n"), "Message copied — paste it into WhatsApp"); }; }
+/** Numbers a sale and records it as an order: the one path for the Cashier and the bill agent. numbered(row) runs as soon as the number is taken, before the save. */
+async function issueOrder(r, numbered){ const {no, next} = nextReceiptNo(); S.settings.receipt = {...rcfg(), nextNo: next}; saveConfig("settings");
+  const row = {date:r.date, time:r.time||"", occasion:r.occasion||"", customer:(r.customer||"").trim(), phone:(r.phone||"").trim(), items:r.items, delivery:r.delivery!==false, noVat:!!r.noVat, account:r.account, notes:r.notes||"", payLink:r.payLink||"", status:r.status||"Paid", receiptNo:no, id:uid()};
+  if (r.source) row.source = r.source;
+  if (numbered) numbered(row);
+  rememberCustomItems(row); await saveRow("orders", row); rememberCustomer(row); return row; }
+
+// ---------------- bill agent: an order message in, bills out (supabase/functions/bill-agent) ----------------
+const agent = () => S.agent || (S.agent = {text:"", busy:false, bills:[], msg:"", err:""});
+const agentAutoOn = () => { try { return localStorage.getItem("fofo.agentAuto")==="1"; } catch(e){ return false; } };
+/** A bill from the agent as a Cashier draft: menu items by name, anything else as a custom item with its own price. */
+function agentDraft(b){ const known = knownCustomers(); const name = String(b.existing_customer || b.customer_name || "").trim(); const k = known.find(c=>c.name.toLowerCase()===name.toLowerCase());
+  return {date:b.date||today(), time:b.time||"", occasion:b.occasion||"", customer:name, phone:b.phone || (k && k.phone) || "",
+    items:(b.items||[]).map(i=> i.menu_item ? {item:i.menu_item, qty:N(i.qty)||1} : {custom:true, item:"", name:i.custom_name||"", price:N(i.unit_price), qty:N(i.qty)||1}),
+    delivery:b.fulfilment!=="pickup", noVat:!!b.no_vat, account:b.paid_into || (S.settings.accounts[0]||{}).name || "", status:b.paid_into ? "Paid" : "Unpaid", notes:b.notes||"", payLink:"", source:"agent"}; }
+const agentProblem = it => { const d = it.draft; if (!d.items.length) return "no items"; const np = d.items.find(x=>x.custom && !(N(x.price)>0)); if (np) return `no price for “${np.name}”`; if (!d.date) return "no date"; return ""; };
+const agentClear = it => it.state==="ready" && !agentProblem(it) && !(it.bill.questions||[]).length && !!it.draft.customer;
+function agentErrText(e){ const s = e && e.status; const m = String((e && e.message) || e || "");
+  if (s===401) return "Your session ended. Sign in again, then try once more.";
+  if (s===403) return "This account isn't on the bill agent's allowed list (BILL_AGENT_ALLOWED_EMAILS in Supabase).";
+  if (s===503 && /not configured/.test(m)) return "The bill agent isn't set up yet: add the ANTHROPIC_API_KEY secret in Supabase (see the README).";
+  if (s===404) return "The bill agent isn't deployed yet: run “supabase functions deploy bill-agent --no-verify-jwt” (see the README).";
+  if (s===422) return "Claude declined to read this message. Enter this one in the Cashier by hand.";
+  if (s===429) return "The agent is busy. Wait a minute and try again.";
+  if (!s) return "Couldn't reach the bill agent. Check the connection and try again.";
+  return "The bill agent couldn't read that: "+m; }
+async function agentRun(){ const A = agent(); const text = (A.text||"").trim(); if (A.busy) return;
+  if (!text){ toast("Paste or type an order first", true); return; }
+  const store = window.FofoStore; if (!store || !store.invoke){ A.err = "The bill agent works when the Tracker is connected to the shared database (Supabase). It isn't available in this-browser-only mode."; render(); return; }
+  A.busy = true; A.err = ""; A.msg = ""; render(); let fresh = [];
+  try { const customers = knownCustomers(); const known = new Set(customers.map(c=>c.name.toLowerCase()));
+    const res = await store.invoke("bill-agent", {text, today:today(), menu:C.menuList.map(m=>({name:m.name, price:N(m.price)})), customers, accounts:[...S.settings.accounts.map(a=>a.name), OWNER], deliveryFee:C.DF});
+    fresh = ((res && res.bills) || []).map(b=>({key:uid(), bill:b, draft:agentDraft(b), isNew: !(b.existing_customer || known.has(String(b.customer_name||"").trim().toLowerCase())), state:"ready"}));
+    A.bills = [...fresh, ...A.bills.filter(it=>it.state==="ready" || it.state==="issued")].slice(0, 30);
+    A.text = ""; A.msg = (res && res.message) || (fresh.length ? "" : "No order found in that message.");
+  } catch(e){ A.err = agentErrText(e); }
+  A.busy = false; render();
+  if (agentAutoOn()) for (const it of fresh) if (agentClear(it)) await agentIssue(it, true); }
+async function agentIssue(it, auto){ if (!it || it.state!=="ready") return; const p = agentProblem(it); if (p){ toast("Can't issue yet: "+p+". Use Edit in Cashier.", true); return; }
+  it.state = "issuing"; render();
+  const row = await issueOrder(it.draft); it.state = "issued"; it.orderId = row.id; it.receiptNo = row.receiptNo; it.auto = !!auto;
+  toast("Receipt "+row.receiptNo+" issued"+(it.isNew && row.customer ? " · "+row.customer+" added to customers" : "")); render(); }
+function agentCard(it){ const d = it.draft, b = it.bill, R = receiptOf(C.enrich(d)); const issued = it.state==="issued"; const prob = issued ? "" : agentProblem(it);
+  const qs = issued ? [] : (b.questions||[]); const said = q => q.toLowerCase().includes("price");
+  const checks = [...qs, prob ? (/price/.test(prob) && qs.some(said) ? "Add the price with Edit in Cashier." : "Can't issue yet: "+prob+". Use Edit in Cashier.") : ""].filter(Boolean);
+  const day = d.date ? new Date(d.date+"T12:00:00").toLocaleDateString("en-GB",{weekday:"short", day:"numeric", month:"short"}) : "";
+  const when = [day, d.time, d.delivery ? "Delivery" : "Pickup", d.occasion, d.noVat && C.taxableOn(d.date) ? "No VAT" : "", d.status==="Unpaid" ? "Not paid yet" : (PAY_LABEL[d.account]||d.account)].filter(Boolean).join(" · ");
+  const accts = [...S.settings.accounts.map(a=>a.name), OWNER]; const right = s => `<b style="text-align:right">${s}</b>`;
+  return `<div class="card" data-ag="${it.key}" style="display:grid;gap:8px">
+    <div class="row" style="gap:8px;align-items:center;flex-wrap:wrap"><b style="font-size:15px">${esc(d.customer||"No name given")}</b><span class="pill ${it.isNew?"warn":"ok"}">${it.isNew?"New customer":"Existing customer"}</span>${d.phone?`<span class="note">${esc(d.phone)}</span>`:""}<span class="grow"></span>${issued?`<span class="pill ok">Receipt ${esc(it.receiptNo)}${it.auto?" · issued automatically":""}</span>`:""}</div>
+    <div class="note">${esc(when)}</div>
+    <div class="kv" style="font-variant-numeric:tabular-nums">${R.lines.map(l=>`<span>${l.qty} × ${esc(l.name)}</span>${right(l.unit ? f2(l.unit*l.qty) : "<span class='bad'>no price</span>")}`).join("")}${prob ? `<span><b>Total</b></span>${right("—")}` : `${R.rate?`<span>VAT ${Math.round(R.rate*100)}%</span>${right(f2(R.vat))}`:""}${R.fee?`<span>Delivery</span>${right(f2(R.fee))}`:""}<span><b>Total</b></span>${right("SAR "+f2(R.total))}`}</div>
+    ${d.notes?`<div class="note">Note on receipt: ${esc(d.notes)}</div>`:""}
+    ${checks.length?`<div class="warn" style="border:1px solid;border-radius:8px;padding:6px 10px;font-size:13px"><b>Check before issuing:</b> ${checks.map(esc).join(" · ")}</div>`:""}
+    ${issued ? `<div class="row" style="gap:8px;align-items:center"><button class="btn sec" type="button" data-ag-open="${it.key}">🧾 Open receipt</button><span class="note">PDF, PNG, customer link and the WhatsApp message are in the receipt.</span></div>`
+      : `<div class="row" style="gap:8px;align-items:center;flex-wrap:wrap"><label class="note" style="display:flex;gap:6px;align-items:center">Paid into<select class="in" data-ag-pay="${it.key}" ${it.state!=="ready"?"disabled":""}><option value="" ${d.status==="Unpaid"?"selected":""}>Not paid yet</option>${accts.map(a=>`<option ${d.status!=="Unpaid"&&a===d.account?"selected":""}>${esc(a)}</option>`).join("")}</select></label><span class="grow"></span>${canW()?`<button class="btn" type="button" data-ag-issue="${it.key}" ${prob||it.state!=="ready"?"disabled":""}>${it.state==="issuing"?"Issuing…":"Issue receipt"}</button>`:""}<button class="btn sec" type="button" data-ag-edit="${it.key}" ${it.state!=="ready"?"disabled":""}>Edit in Cashier</button><button class="btn sec" type="button" data-ag-drop="${it.key}" ${it.state!=="ready"?"disabled":""}>Discard</button></div>`}
+  </div>`; }
+function agentHTML(){ const A = agent(); const live = !!(window.FofoStore && window.FofoStore.invoke); const shown = A.bills.filter(it=>it.state!=="discarded" && it.state!=="moved"); const clear = shown.filter(agentClear);
+  return `<div class="panel" id="agentPanel"><h2>🤖 Bill agent</h2><p class="sub">Paste a WhatsApp chat or type the order the way you'd text it, in English or Arabic. The agent prepares each bill with your menu prices; new customers are added when their receipt is issued.</p>
+    <textarea class="in" id="agText" rows="4" style="width:100%;font-size:14px;resize:vertical" placeholder="e.g. Sara 0551234567: 2 za'atar and 1 cinnamon for tomorrow, delivery, paid by transfer" ${A.busy?"disabled":""}>${esc(A.text)}</textarea>
+    <div class="row" style="margin-top:8px;gap:10px;align-items:center;flex-wrap:wrap"><button class="btn" type="button" id="agGo" ${A.busy?"disabled":""}>${A.busy?"Reading…":"Read message"}</button><label class="note" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="agAuto" ${agentAutoOn()?"checked":""}> Issue receipts straight away when nothing is unclear</label><span class="grow"></span><span class="note">${live?"Ctrl + Enter reads it":"Needs the shared database"}</span></div>
+    ${A.err?`<p class="bad" id="agErr" style="padding:6px 10px;border-radius:8px;margin:8px 0 0">${esc(A.err)}</p>`:""}${A.msg?`<p class="note" id="agMsg" style="margin:8px 0 0">${esc(A.msg)}</p>`:""}
+    ${shown.length?`<div style="display:grid;gap:10px;margin-top:12px">${shown.map(agentCard).join("")}</div>`:""}
+    ${clear.length>1 && canW()?`<div class="row" style="margin-top:10px"><button class="btn" type="button" id="agAll">Issue all clear bills (${clear.length})</button></div>`:""}
+  </div>`; }
+function bindAgent(){ const A = agent(), ta = $("#agText"), panel = $("#agentPanel"); if (!ta || !panel) return; const find = k => A.bills.find(it=>it.key===k);
+  ta.addEventListener("input", ()=>{ A.text = ta.value; });
+  ta.addEventListener("keydown", e=>{ if (e.key==="Enter" && (e.ctrlKey||e.metaKey)){ e.preventDefault(); A.text = ta.value; agentRun(); } });
+  $("#agGo").onclick = ()=>{ A.text = ta.value; agentRun(); };
+  $("#agAuto").onchange = e=>{ try{ localStorage.setItem("fofo.agentAuto", e.target.checked?"1":"0"); }catch(x){} };
+  $("#agAll")?.addEventListener("click", async ()=>{ for (const it of A.bills.filter(agentClear)) await agentIssue(it); });
+  panel.addEventListener("click", e=>{ const t = e.target.closest("[data-ag-issue],[data-ag-edit],[data-ag-drop],[data-ag-open]"); if (!t || t.disabled) return; const ds = t.dataset;
+    if (ds.agIssue) return agentIssue(find(ds.agIssue));
+    if (ds.agOpen){ const it = find(ds.agOpen); if (it) openReceipt(it.orderId); return; }
+    if (ds.agDrop){ const it = find(ds.agDrop); if (it){ it.state = "discarded"; render(); } return; }
+    if (ds.agEdit){ const it = find(ds.agEdit); if (!it) return; const d = JSON.parse(JSON.stringify(it.draft)); delete d.status; delete d.source;
+      S.cash = {...d, receiptNo:null, id:null}; it.state = "moved"; render(); $("#cash")?.scrollIntoView({behavior:"smooth", block:"start"}); toast("In the Cashier: change anything, then Save & number"); } });
+  panel.addEventListener("change", e=>{ const s = e.target.closest("[data-ag-pay]"); if (!s) return; const it = find(s.dataset.agPay); if (!it) return;
+    if (s.value){ it.draft.account = s.value; it.draft.status = "Paid"; } else it.draft.status = "Unpaid"; render(); }); }
+
 const nowKey = () => ym(today());
 async function onClick(e){
   const go = e.target.closest("[data-go]"); if (go){ S.tab = go.dataset.go; try{localStorage.setItem("fofo.tab",S.tab);}catch(x){} render(); window.scrollTo(0,0); return; }

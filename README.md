@@ -82,6 +82,35 @@ The cashier and the order form have a **No VAT on this sale** switch. A sale mar
 
 Set **VAT registration ended on** (Settings → Business & VAT) to the first day without VAT. Sales and expenses before that day keep their VAT, so past invoices, the VAT return helper and the ZATCA figures stay as filed; from that day on every receipt is a plain receipt with no VAT line, no VAT number and no QR code, the "No VAT on this sale" switch disappears because it has nothing left to do, and no further quarterly returns are listed. Do not switch "VAT registered" to No for a business that was registered: that would strip VAT from the past as well.
 
+### Bill agent: receipts from a message
+
+At the top of the **🧾 Cashier** tab, paste a WhatsApp chat or type an order the way you would text it, in English or Arabic ("Sara 0551234567: 2 za'atar and 1 cinnamon for tomorrow, delivery, paid by transfer"), and press **Read message** (or Ctrl + Enter). The agent finds every order in the message and shows one card per bill:
+
+- the customer, marked **Existing customer** when they are already in the Tracker (matched by name or phone, in either script) or **New customer**;
+- the items matched to the menu and priced from it, the day (it understands "tomorrow", "Thursday", "بكرة"), the time, delivery or pickup, the occasion and a note for the receipt;
+- **Paid into**: the account when the message says how they paid, otherwise **Not paid yet**, which records the order as owed and prints "Payment due" on the receipt;
+- **Check before issuing**: anything the agent had to guess, such as an item that is not on the menu or a missing price.
+
+**Issue receipt** numbers it and records it through the same path as a hand-typed Cashier sale, so VAT, the receipt layout, customer memory and the next receipt number all behave the same. A new customer is added to Customers at that moment. **Open receipt** then gives the PDF, PNG, customer link and WhatsApp message. **Edit in Cashier** moves a bill into the sale form to change anything first; **Discard** drops it. Turn on **Issue receipts straight away when nothing is unclear** and bills with no questions are issued the moment they are read; bills with a question always wait for you. Issued receipts are locked as before: to undo one, issue a credit note from it.
+
+The agent never writes to the books by itself: it only reads the message and returns the bills, and the dashboard issues them. It needs the shared database (it is not available in browser-only mode).
+
+**Setup, once (about 10 minutes):**
+
+1. Create a Claude API key at https://platform.claude.com (Settings → API keys) and add some credit.
+2. In Supabase → **Edge Functions → Secrets**, add `ANTHROPIC_API_KEY` with that key, and `BILL_AGENT_ALLOWED_EMAILS` with the sign-in emails allowed to use the agent, comma-separated (strongly recommended while sign-up is open: without it, anyone who signs in can spend the key's credit).
+3. Deploy the function, either with the Supabase CLI:
+   ```bash
+   supabase login
+   supabase link --project-ref zzczkxxpwdijnqfkuerk
+   supabase functions deploy bill-agent --no-verify-jwt
+   ```
+   or in Supabase → **Edge Functions → Deploy a new function → Via editor**: name it `bill-agent`, paste `supabase/functions/bill-agent/index.ts`, and turn **Verify JWT** off before deploying. (`--no-verify-jwt` is deliberate: the function checks the caller against Supabase Auth itself, which also works with the new publishable keys.)
+
+Until those steps are done, **Read message** explains which one is missing.
+
+**What it sends and what it costs.** Each Read sends the message, the menu (names and prices), the payment account names and the customer list (names and phones, so it can recognise regulars) to Anthropic's Claude API, model `claude-opus-5-5` at low effort. One message is one request; a typical order costs a few US cents, rising slowly as the customer list grows. If Claude declines a message, the request is retried once on Anthropic's recommended fallback model; if that also declines, the dashboard says so and you enter that one by hand. Optional secrets: `BILL_AGENT_MODEL` to use another Claude model, `BILL_AGENT_ALLOWED_ORIGINS` to limit which sites may call it.
+
 ### Freelance licence instead of a CR
 
 FoFocaccia now operates under a Freelance document (وثيقة العمل الحر) from the Ministry of Human Resources and Social Development rather than a commercial registration. In Settings → Receipts, put the document code (`FL-794143816`) in the licence number field and the receipt prints "Freelance Licence · وثيقة العمل الحر" instead of "CR No."; put the registered name from the document in the registered-name field; set the licence expiry (4 August 2027) and the dashboard reminds you to renew from 60 days before. Clear the VAT number field once the VAT registration has ended. The live settings are yours to change in the dashboard; the defaults in the code only apply to a fresh install.
