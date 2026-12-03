@@ -125,6 +125,59 @@ td input[type=number]{width:84px;text-align:right}
 .alerts{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}.alerts button{border:2px solid var(--ink);background:var(--white);border-radius:0;padding:5px 12px;font:inherit;font-size:13px;font-weight:500;cursor:pointer;color:var(--fg)}.alerts button:hover{box-shadow:3px 3px 0 var(--ink)}.alerts button.bad{background:color-mix(in srgb,var(--chilli) 16%,var(--white))}.alerts button.warn{background:color-mix(in srgb,var(--gold) 34%,var(--white))}
 table.heat td,table.heat th{padding:5px 6px;font-size:12px;text-align:center}.goalbar{height:14px;border-radius:0;border:1.5px solid var(--ink);background:var(--white);overflow:hidden;position:relative}.goalbar i{display:block;height:100%;background:var(--olive-2)}.goalbar s{position:absolute;top:0;bottom:0;width:2px;background:var(--chilli);text-decoration:none}
 .mini{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}.mini .card{padding:8px 10px}.mini .card .v{font-size:18px}
+/* Cashier: the menu on display like the website's line-up; tap a card to add it */
+.pos{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,430px);gap:18px;align-items:start}
+.pos__sale{position:sticky;top:calc(env(safe-area-inset-top,0px) + 106px);max-height:calc(100vh - 120px);overflow:auto;padding:0 6px 6px 0}
+.pos__chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.chip{display:inline-flex;align-items:center;min-height:38px;padding:0 13px;border:2px solid var(--ink);border-radius:0;background:var(--white);color:var(--ink);font:inherit;font-family:var(--display);font-size:12px;text-transform:uppercase;letter-spacing:.01em;cursor:pointer}
+.chip:hover{background:var(--gold)} .chip.on{background:var(--ink);color:var(--gold)}
+.pos__group+.pos__group{margin-top:20px}
+.pos__gh{display:flex;align-items:center;gap:8px;font-size:15px;margin:0 0 10px;text-shadow:1.5px 1.5px 0 var(--gold)}
+.pos__gh::before{content:"";width:13px;height:13px;flex:none;background:var(--chilli);clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%)}
+.pos__grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(142px,1fr));gap:12px}
+.tile{position:relative;display:grid;justify-items:center;align-content:start;gap:5px;padding:8px 8px 12px;background:var(--white);border:2px solid var(--ink);border-radius:0;color:var(--ink);font:inherit;text-align:center;cursor:pointer;transition:transform .08s,box-shadow .08s,background .12s}
+.tile:hover{transform:translate(-2px,-2px);box-shadow:4px 4px 0 var(--ink)}
+.tile:active{transform:translate(1px,1px);box-shadow:1px 1px 0 var(--ink)}
+.tile:focus-visible{outline:3px solid var(--chilli);outline-offset:2px}
+.tile.is-in{background:color-mix(in srgb,var(--gold) 24%,var(--white));box-shadow:4px 4px 0 var(--ink)}
+.tile:disabled{cursor:not-allowed;opacity:.55;transform:none;box-shadow:none}
+.tile__burst{position:relative;width:100%;aspect-ratio:1;display:grid;place-items:center}
+.tile__burst svg{position:absolute;inset:3%;width:94%;height:94%;color:var(--burst,var(--gold));transition:transform .35s cubic-bezier(.2,.8,.2,1)}
+.tile:hover .tile__burst svg{transform:rotate(12deg) scale(1.03)}
+.tile__cut{position:absolute;left:9%;top:9%;width:82%;height:82%;object-fit:contain;transform:rotate(-4deg);filter:drop-shadow(3px 4px 0 rgba(27,26,20,.55))}
+.tile__jar{position:relative;width:62%;aspect-ratio:1;border-radius:50%;background:var(--white);border:2px solid var(--ink);display:grid;place-items:center;align-content:center;gap:1px;padding:9%}
+.tile__jar img{width:30%} .tile__jar b{font-family:var(--display);font-weight:400;font-size:7.5px;letter-spacing:.1em;color:var(--olive)} .tile__jar small{font-size:8px;line-height:1.1;color:var(--muted)}
+.tile__ph{position:relative;width:60%;aspect-ratio:1;display:grid;place-items:center;align-content:center;gap:4px;background:var(--sand);border:2px solid var(--ink);padding:8%;font-family:var(--display);font-size:9px;line-height:1.1;text-transform:uppercase;overflow:hidden}
+.tile__ph img{width:58%}
+.tile__q{position:absolute;top:0;right:0;min-width:32px;height:32px;padding:0 7px;display:grid;place-items:center;border-radius:999px;background:var(--ink);color:var(--gold);border:2px solid var(--gold);font-family:var(--display);font-size:14px;line-height:1}
+.tile__name{font-weight:600;font-size:13px;line-height:1.25}
+.tile__price{font-family:var(--display);font-size:13px;color:var(--chilli)}
+.pos__lines{display:grid}
+.pos__line{display:grid;grid-template-columns:minmax(0,1fr) auto 72px;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}
+.pos__line--custom{grid-template-columns:minmax(0,1fr) 78px auto 64px}
+.pos__ln{font-weight:600;min-width:0}
+.pos__amt{text-align:right;font-variant-numeric:tabular-nums}
+.pos__empty{padding:10px 0}
+.pos__kv{padding:10px 0 4px;border-top:2px solid var(--ink);margin-top:4px;font-size:14px}
+.step{display:inline-flex;align-items:center;border:2px solid var(--ink);background:var(--white)}
+.step__b{width:36px;height:36px;border:0;background:transparent;color:var(--ink);font:inherit;font-size:19px;font-weight:700;line-height:1;cursor:pointer}
+.step__b:hover{background:var(--gold)} .step__b:disabled{opacity:.4;cursor:not-allowed;background:transparent}
+.step__n{min-width:28px;text-align:center;font-family:var(--display);font-size:14px}
+.pos__bar{display:none}
+@media (max-width:980px){
+  .pos{grid-template-columns:minmax(0,1fr)}
+  .pos__sale{position:static;max-height:none;overflow:visible;padding:0}
+  .pos__grid{grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:10px}
+}
+@media (max-width:560px){
+  .pos__grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  .tile{padding:6px 4px 9px;gap:3px} .tile__name{font-size:11.5px} .tile__price{font-size:11.5px}
+  .tile__q{min-width:26px;height:26px;font-size:12px}
+  .chip{min-height:34px;padding:0 10px;font-size:11px}
+  .pos__bar{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:15;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:13px 16px;background:var(--gold);color:var(--ink);border:2px solid var(--ink);box-shadow:4px 4px 0 var(--ink);font-family:var(--display);font-size:13px;text-transform:uppercase;text-decoration:none}
+  main:has(.pos__bar){padding-bottom:96px}
+}
+@media (prefers-reduced-motion:reduce){.tile,.tile__burst svg{transition:none}.tile:hover,.tile:active{transform:none}.tile:hover .tile__burst svg{transform:none}}
 </style>
 
 </head>
@@ -609,27 +662,47 @@ function barChart(series, labels, colors){ // simple grouped column chart, to sc
   ${series.map((s,si)=>s.map((v,i)=>`<rect x="${pl+gw*i+bw*(si+.5)}" y="${Math.min(y(v),y(0))}" width="${bw*.9}" height="${Math.abs(y(v)-y(0))}" fill="${colors[si]}"><title>${esc(labels[i])}: ${fmt0(v)}</title></rect>`).join("")).join("")}</svg>`;
 }
 
-function newCashDraft(){ S.cash = {date: today(), customer:"", phone:"", items:[{item:"",qty:1}], delivery:true, account:(S.settings?.accounts?.[0]||{}).name||"", notes:"", payLink:"", receiptNo:null, id:null}; }
+function newCashDraft(){ S.cash = {date: today(), customer:"", phone:"", items:[], delivery:true, account:(S.settings?.accounts?.[0]||{}).name||"", notes:"", payLink:"", receiptNo:null, id:null}; }
 const views = {
-cashier(){ if (!S.cash) newCashDraft(); const r = S.cash; const known = knownCustomers(); const o = C.enrich(r); const R = receiptOf(o); const issued = !!r.receiptNo;
-  return `${agentHTML()}<div class="grid2" style="grid-template-columns:minmax(0,1fr) minmax(0,400px);align-items:start"><div class="panel"><h2>${issued? "Receipt "+esc(r.receiptNo)+" — issued" : "New sale"}</h2><p class="sub">Builds the receipt and records the order at the same time. Customers and phone numbers are remembered.</p>
-    <form id="cash" class="form">
-      <label>Date<input class="in" id="c_date" type="date" value="${esc(r.date)}" ${issued?"disabled":""}></label>
-      <label>Customer<input class="in" id="c_customer" list="cCust" autocomplete="off" value="${esc(r.customer)}" ${issued?"disabled":""}><datalist id="cCust">${known.map(k=>`<option value="${esc(k.name)}">`).join("")}</datalist></label>
-      <label>Phone / WhatsApp<input class="in" id="c_phone" type="tel" value="${esc(r.phone)}" ${issued?"disabled":""}></label>
-      <label>Paid into<select class="in" id="c_account" ${issued?"disabled":""}>${[...S.settings.accounts.map(a=>a.name), OWNER].map(a=>`<option ${a===r.account?"selected":""}>${esc(a)}</option>`).join("")}</select></label>
-      <div class="items-edit"><div class="note">Items</div>${r.items.map((it,k)=>`<div class="ln"><select class="in" data-cit="${k}" ${issued?"disabled":""}><option value="">— choose item —</option>${C.menuList.map(m=>`<option value="${esc(m.name)}" ${!it.custom&&m.name===it.item?"selected":""}>${esc(m.name)} — ${m.price}</option>`).join("")}<option value="__custom" ${it.custom?"selected":""}>✎ Custom item…</option></select><input class="in" type="number" min="1" data-ciq="${k}" value="${it.qty||1}" ${issued?"disabled":""}><button class="x" type="button" data-cix="${k}" ${issued?"disabled":""}>✕</button></div>${it.custom?`<div class="ln cust"><input class="in" data-cin="${k}" placeholder="Custom item name" value="${esc(it.name||"")}" ${issued?"disabled":""}><input class="in" type="number" step="any" min="0" inputmode="decimal" data-cip="${k}" placeholder="Price SAR" value="${it.price?esc(it.price):""}" ${issued?"disabled":""}><span class="note" style="align-self:center">SAR</span></div>`:""}`).join("")}${issued?"":`<div><button class="btn sec" type="button" id="cAdd">+ item</button></div>`}</div>
-      <label class="wide" style="flex-direction:row;align-items:center;gap:8px;color:var(--fg);font-size:14px"><input type="checkbox" id="c_delivery" ${r.delivery!==false?"checked":""} ${issued?"disabled":""}> Delivery (${fmt0(C.DF)} SAR${S.settings.deliveryVat===false?", no VAT":""}) — untick for pickup</label>
-      ${C.taxableOn(r.date) ? `<label class="wide" style="flex-direction:row;align-items:center;gap:8px;color:var(--fg);font-size:14px"><input type="checkbox" id="c_noVat" ${r.noVat?"checked":""} ${issued?"disabled":""}> No VAT on this sale — the receipt is a plain receipt, prices charged as they are, nothing added</label>` : ""}
-      <label>Time (optional)<input class="in" id="c_time" type="time" value="${esc(r.time||"")}" ${issued?"disabled":""}></label>
-      <label>Occasion (optional)<select class="in" id="c_occasion" ${issued?"disabled":""}>${["","Eid","Ramadan","Birthday","Corporate","Gift","Wedding / engagement","National Day","Other"].map(o=>`<option ${o===(r.occasion||"")?"selected":""}>${o}</option>`).join("")}</select></label>
-      <label class="wide">Note on receipt (optional)<input class="in" id="c_notes" value="${esc(r.notes)}" ${issued?"disabled":""}></label>
-      <label class="wide">Payment link for this customer (optional)<input class="in" id="c_payLink" type="url" inputmode="url" placeholder="https://…" value="${esc(r.payLink||"")}"></label>
-      <div class="wide row" style="margin-top:4px">${issued? (canW()?`<button class="btn sec" type="button" id="cSavePay">Save link</button>`:"") : (canW()?`<button class="btn" type="submit">Save & number</button>`:"")}<button class="btn sec" type="button" id="cPng" ${issued?"":"disabled"}>⬇ PNG</button><button class="btn sec" type="button" id="cPdf" ${issued?"":"disabled"}>⬇ PDF</button><button class="btn sec" type="button" id="cLink" ${issued?"":"disabled"}>🔗 Customer link</button><button class="btn sec" type="button" id="cMsg" ${issued?"":"disabled"}>WhatsApp message</button><span style="flex:1"></span><button class="btn sec" type="button" id="cNew">New sale</button></div>
-      ${issued? `<p class="note wide">Recorded as order ${esc(r.receiptNo)} on the Orders tab. To change it, edit it there.</p>` : `<p class="note wide">Save first to get a receipt number; downloads and links unlock after that.</p>`}
-    </form></div>
-    <div style="position:sticky;top:calc(env(safe-area-inset-top,0px) + 90px)"><canvas id="rc" style="width:100%;height:auto;display:block;border-radius:6px;box-shadow:0 6px 24px rgba(0,0,0,.18);background:#fff"></canvas>
-      <div class="kv" style="margin-top:10px;font-variant-numeric:tabular-nums"><span>Total before VAT</span><b style="text-align:right">${f2(R.net)}</b><span>${R.rate ? "VAT "+Math.round(R.rate*100)+"%" : "VAT"}</span><b style="text-align:right">${R.rate ? f2(R.vat) : "none"}</b><span>Delivery</span><b style="text-align:right">${f2(R.fee)}</b><span>Total</span><b style="text-align:right">SAR ${f2(R.total)}</b></div></div></div>`; },
+cashier(){ if (!S.cash) newCashDraft(); const r = S.cash; r.items = (r.items||[]).filter(x=>x.custom || x.item); const known = knownCustomers(); const R = receiptOf(C.enrich(r)); const issued = !!r.receiptNo; const U = cashUI(); const dis = issued || !canW();
+  const groups = posGroups(); const qtyOf = name => r.items.filter(x=>!x.custom && x.item===name).reduce((a,x)=>a+(N(x.qty)||1),0);
+  const count = r.items.reduce((a,x)=>a+(N(x.qty)||1),0);
+  const step = (k,q) => `<span class="step"><button type="button" class="step__b" data-cminus="${k}" aria-label="One less" ${dis?"disabled":""}>−</button><span class="step__n">${N(q)||1}</span><button type="button" class="step__b" data-cplus="${k}" aria-label="One more" ${dis?"disabled":""}>+</button></span>`;
+  const lines = r.items.length ? r.items.map((it,k)=> it.custom
+      ? `<div class="pos__line pos__line--custom"><input class="in" data-cn="${k}" placeholder="Custom item name" aria-label="Custom item name" value="${esc(it.name||"")}" ${dis?"disabled":""}><input class="in" type="number" step="any" min="0" inputmode="decimal" data-cp="${k}" placeholder="Price" aria-label="Price in SAR" value="${it.price?esc(it.price):""}" ${dis?"disabled":""}>${step(k, it.qty)}<b class="pos__amt" data-camt="${k}">${f2(N(it.price)*(N(it.qty)||1))}</b></div>`
+      : `<div class="pos__line"><span class="pos__ln">${esc(it.item)}</span>${step(k, it.qty)}<b class="pos__amt">${f2(N((C.menu[it.item]||{}).price)*(N(it.qty)||1))}</b></div>`).join("")
+    : `<p class="note pos__empty">Tap an item on the menu to add it.</p>`;
+  const chips = [["", "All"], ...groups.map(g=>[g.key, g.label])];
+  return `${agentHTML()}<div class="pos">
+  <section class="panel pos__menu" aria-label="Menu">
+    <div class="row" style="gap:10px;margin-bottom:12px"><h2 style="margin:0">Menu</h2><span class="grow"></span><input class="in" id="posQ" type="search" placeholder="Search the menu" aria-label="Search the menu" value="${esc(U.q)}" autocomplete="off" style="width:min(260px,100%)"></div>
+    <div class="pos__chips" role="group" aria-label="Show one line">${chips.map(([k,l])=>`<button type="button" class="chip${U.range===k?" on":""}" data-prange="${esc(k)}" aria-pressed="${U.range===k}">${esc(l)}</button>`).join("")}</div>
+    ${groups.filter(g=>!U.range || g.key===U.range).map(g=>`<div class="pos__group"><h3 class="pos__gh">${esc(g.label)}</h3><div class="pos__grid">${g.items.map(m=>posTile(m, qtyOf(m.name), dis, g)).join("")}</div></div>`).join("")}
+    <p class="note pos__none" hidden>No menu item matches that search.</p>
+    ${issued? `<p class="note" style="margin-top:12px">Receipt ${esc(r.receiptNo)} is issued, so the menu is locked. Press New sale to start the next one.</p>` : ""}
+  </section>
+  <aside class="pos__sale">
+    <div class="panel" id="cashPanel"><h2>${issued? "Receipt "+esc(r.receiptNo)+" — issued" : "This sale"}</h2>
+      <form id="cash" class="form" novalidate>
+        <div class="wide pos__lines">${lines}${dis?"":`<div class="row" style="margin-top:8px"><button class="btn sec" type="button" id="cCustom">+ Custom item</button></div>`}</div>
+        <label>Customer<input class="in" id="c_customer" list="cCust" autocomplete="off" value="${esc(r.customer)}" ${issued?"disabled":""}><datalist id="cCust">${known.map(k=>`<option value="${esc(k.name)}">`).join("")}</datalist></label>
+        <label>Phone / WhatsApp<input class="in" id="c_phone" type="tel" value="${esc(r.phone)}" ${issued?"disabled":""}></label>
+        <label>Paid into<select class="in" id="c_account" ${issued?"disabled":""}>${[...S.settings.accounts.map(a=>a.name), OWNER].map(a=>`<option ${a===r.account?"selected":""}>${esc(a)}</option>`).join("")}</select></label>
+        <label>Date<input class="in" id="c_date" type="date" value="${esc(r.date)}" ${issued?"disabled":""}></label>
+        <label class="wide" style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="c_delivery" ${r.delivery!==false?"checked":""} ${issued?"disabled":""}> Delivery (${fmt0(C.DF)} SAR${S.settings.deliveryVat===false?", no VAT":""}) — untick for pickup</label>
+        ${C.taxableOn(r.date) ? `<label class="wide" style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="c_noVat" ${r.noVat?"checked":""} ${issued?"disabled":""}> No VAT on this sale — a plain receipt, prices charged as they are</label>` : ""}
+        <label>Time (optional)<input class="in" id="c_time" type="time" value="${esc(r.time||"")}" ${issued?"disabled":""}></label>
+        <label>Occasion (optional)<select class="in" id="c_occasion" ${issued?"disabled":""}>${["","Eid","Ramadan","Birthday","Corporate","Gift","Wedding / engagement","National Day","Other"].map(o=>`<option ${o===(r.occasion||"")?"selected":""}>${o}</option>`).join("")}</select></label>
+        <label class="wide">Note on receipt (optional)<input class="in" id="c_notes" value="${esc(r.notes)}" ${issued?"disabled":""}></label>
+        <label class="wide">Payment link for this customer (optional)<input class="in" id="c_payLink" type="url" inputmode="url" placeholder="https://…" value="${esc(r.payLink||"")}"></label>
+        <div class="wide kv pos__kv" id="cashKv">${cashKvHTML(R)}</div>
+        <div class="wide row" style="margin-top:4px">${issued? (canW()?`<button class="btn sec" type="button" id="cSavePay">Save link</button>`:"") : (canW()?`<button class="btn" type="submit" ${count?"":"disabled"}>Save & number</button>`:"")}<button class="btn sec" type="button" id="cNew">New sale</button></div>
+        <div class="wide row">${["cPng:⬇ PNG","cPdf:⬇ PDF","cLink:🔗 Customer link","cMsg:WhatsApp message"].map(x=>{ const [id,l] = x.split(":"); return `<button class="btn sec" type="button" id="${id}" ${issued?"":"disabled"}>${l}</button>`; }).join("")}</div>
+        ${issued? `<p class="note wide">Recorded as order ${esc(r.receiptNo)} on the Orders tab. To change it, edit it there.</p>` : `<p class="note wide">Save first to get a receipt number; downloads and links unlock after that.</p>`}
+      </form></div>
+    <div class="panel pos__preview"><h2>Receipt preview</h2><canvas id="rc" style="width:100%;height:auto;display:block;background:#fff;border:2px solid var(--ink)"></canvas></div>
+  </aside></div>
+  ${count && !issued? `<a class="pos__bar" href="#cashPanel"><span>${count} item${count>1?"s":""}</span><span>SAR ${f2(R.total)} · View sale</span></a>` : ""}`; },
 dash(){ const D=C.dash, X=C.dx, t=D.tot, b=C.bs(D.to+"-31"); const losing = C.menuList.filter(m=>m.status==="loses").length, below = C.menuList.filter(m=>m.status==="below").length;
   const be = (()=>{ const cm = t.rev? t.conPct : (C.menuList.length? C.menuList.reduce((a,m)=>a+(m.margin||0),0)/C.menuList.length:0); const fixed = t.opxT/t.monthsActive; return cm>0? fixed/cm : null; })();
   const top = (()=>{ const c={}; C.orders.filter(o=>o.m>=D.from && o.m<=D.to).forEach(o=>o.items.forEach(i=>{ if(!i.custom) c[i.item]=(c[i.item]||0)+(N(i.qty)||1); })); const e = Object.entries(c).sort((a,b)=>b[1]-a[1])[0]; return e? {name:e[0], units:e[1]} : null; })();
@@ -858,23 +931,55 @@ function bind(){
   if (S.tab==="cashier") bindCashier();
   v.querySelector("#importFile")?.addEventListener("change", async e => { const f=e.target.files[0]; if(!f) return; try{ const d=JSON.parse(await f.text()); await importAll(d); toast("Imported"); }catch(x){ toast("Import failed: "+x.message,true);} });
 }
+// ---------------- Cashier: the menu on display, tap to add (the website's look) ----------------
+const cashUI = () => S.cashUI || (S.cashUI = {q:"", range:""});
+const POS_IMAGES = [[/himalay/,"xl-himalayan"],[/cherry/,"xl-cherry-tomato"],[/kalamata|olive/,"xl-kalamata"],[/za['’]?a?t['’]?a+r|zaatar|zatar|زعتر/,"xl-zaatar"],[/parmigiano/,"parmigiano-reggiano"],[/jalape/,"jalapeno-cheddar"],[/cinnamon/,"cinnamon-vanilla-glaze"],[/halloumi/,"halloumi-aromatic-herbs"],[/double chocolate|crumble/,"double-chocolate-crumble"],[/berry/,"triple-berry-brie-cut"],[/mamma['’]?s basket/,"basket-mammas"],[/nonna['’]?s basket/,"basket-nonnas"]];
+const POS_STAR = (()=>{ const pts = []; for (let i=0;i<40;i++){ const rr = i%2 ? 41 : 50, a = Math.PI*i/20 - Math.PI/2; pts.push((50+rr*Math.cos(a)).toFixed(2)+","+(50+rr*Math.sin(a)).toFixed(2)); } return `<svg viewBox="0 0 100 100" aria-hidden="true"><polygon points="${pts.join(" ")}" fill="currentColor"/></svg>`; })();
+/** The picture for a menu item: the website's cut-out when there is one, the jar label for the pantry, else the mark. */
+function posArt(m){ const n = String(m.name||"").toLowerCase(), grp = (String(m.group||"")+" "+String(m.range||"")).toLowerCase();
+  if (/pantry/.test(grp)) return `<span class="tile__jar"><img src="assets/img/menu/mark-ink.png" alt=""><b>FOFOCACCIA</b><small>${esc(m.name)}</small></span>`;
+  const hit = POS_IMAGES.find(([re])=>re.test(n));
+  return hit ? `<img class="tile__cut" src="assets/img/menu/${hit[1]}.webp" alt="" loading="lazy" decoding="async">` : `<span class="tile__ph"><img src="assets/img/menu/mark-ink.png" alt=""></span>`; }
+function posGroups(){ const order = ["Mamma's","Nonna's","Sorella's","Bambino's","Pantry","Gathering Box","Gathering Basket"]; const map = new Map();
+  C.menuList.forEach(m => { const key = String(m.range||m.group||"Other").trim() || "Other"; if (!map.has(key)) map.set(key, []); map.get(key).push(m); });
+  const rank = k => { const i = order.indexOf(k); return i<0 ? (k==="Custom" ? 999 : 99) : i; };
+  const BURST = {"Mamma's":"var(--gold)","Nonna's":"var(--olive)","Sorella's":"var(--chilli)","Bambino's":"var(--gold)"};
+  return [...map.keys()].sort((a,b)=>rank(a)-rank(b) || a.localeCompare(b)).map(k=>({key:k, label: k==="Custom" ? "Other items" : k, items: map.get(k), burst: BURST[k] || (/pantry/i.test(k) ? "#dccdb3" : "var(--gold)")})); }
+function posTile(m, q, dis, g){ const price = N(m.price);
+  return `<button type="button" class="tile${q?" is-in":""}" data-padd="${esc(m.name)}" data-pname="${esc(normName(m.name))}" style="--burst:${g.burst}" ${dis?"disabled":""} aria-label="Add ${esc(m.name)}, ${price} SAR${q? ", "+q+" in this sale":""}"><span class="tile__burst">${POS_STAR}${posArt(m)}${q?`<span class="tile__q">${q}</span>`:""}</span><span class="tile__name">${esc(m.name)}</span><span class="tile__price">${f2(price).replace(/\.00$/,"")} SAR</span></button>`; }
+const cashKvHTML = R => `<span>Total before VAT</span><b style="text-align:right">${f2(R.net)}</b><span>${R.rate ? "VAT "+Math.round(R.rate*100)+"%" : "VAT"}</span><b style="text-align:right">${R.rate ? f2(R.vat) : "none"}</b><span>Delivery</span><b style="text-align:right">${f2(R.fee)}</b><span><b>Total</b></span><b style="text-align:right">SAR ${f2(R.total)}</b>`;
+function posFilter(){ const q = normName(cashUI().q); let any = false;
+  document.querySelectorAll("[data-padd]").forEach(t=>{ const show = !q || t.dataset.pname.includes(q); t.hidden = !show; if (show) any = true; });
+  document.querySelectorAll(".pos__group").forEach(gp=>{ gp.hidden = ![...gp.querySelectorAll("[data-padd]")].some(t=>!t.hidden); });
+  const none = $(".pos__none"); if (none) none.hidden = any; }
 function collectCash(){ const r = S.cash; const g = id => $(id)?.value;
-  if (!r.receiptNo){ r.date = g("#c_date"); r.customer = (g("#c_customer")||"").trim(); r.phone = (g("#c_phone")||"").trim(); r.account = g("#c_account"); r.delivery = $("#c_delivery").checked; r.noVat = !!$("#c_noVat")?.checked; r.notes = g("#c_notes"); r.time = g("#c_time")||""; r.occasion = g("#c_occasion")||"";
-    r.items = [...document.querySelectorAll("[data-cit]")].map((el,k)=>{ const qty = N($(`[data-ciq="${k}"]`).value)||1; if (el.value==="__custom") return {custom:true, item:"", name:($(`[data-cin="${k}"]`)||{}).value||"", price:N(($(`[data-cip="${k}"]`)||{}).value), qty}; return {item:el.value, qty}; }); }
+  if (!r.receiptNo){ if ($("#c_date")){ r.date = g("#c_date"); r.customer = (g("#c_customer")||"").trim(); r.phone = (g("#c_phone")||"").trim(); r.account = g("#c_account"); r.delivery = !!$("#c_delivery")?.checked; r.noVat = !!$("#c_noVat")?.checked; r.notes = g("#c_notes"); r.time = g("#c_time")||""; r.occasion = g("#c_occasion")||""; }
+    document.querySelectorAll("[data-cn]").forEach(el=>{ const it = r.items[+el.dataset.cn]; if (it) it.name = el.value; });
+    document.querySelectorAll("[data-cp]").forEach(el=>{ const it = r.items[+el.dataset.cp]; if (it) it.price = N(el.value); }); }
   r.payLink = (g("#c_payLink")||"").trim(); }
-function bindCashier(){ bindAgent(); const frm = $("#cash"); const r = S.cash; const known = knownCustomers(); let autoPh = "";
-  frm.addEventListener("input", e => { collectCash(); const cust = $("#c_customer"), ph = $("#c_phone"); if (e.target===cust && cust){ const k = known.find(c=>c.name.toLowerCase()===cust.value.trim().toLowerCase()); if (k && k.phone && (!ph.value || ph.value===autoPh)){ ph.value = k.phone; autoPh = k.phone; r.phone = k.phone; } }
-    const R = receiptOf(C.enrich(r)); drawReceipt($("#rc"), R); const kv = $("#view .kv"); if (kv) kv.innerHTML = `<span>Total before VAT</span><b style="text-align:right">${f2(R.net)}</b><span>${R.rate ? "VAT "+Math.round(R.rate*100)+"%" : "VAT"}</span><b style="text-align:right">${R.rate ? f2(R.vat) : "none"}</b><span>Delivery</span><b style="text-align:right">${f2(R.fee)}</b><span>Total</span><b style="text-align:right">SAR ${f2(R.total)}</b>`; });
-  frm.addEventListener("change", e => { if (e.target.matches("[data-cit]")){ collectCash(); render(); } });
-  $("#cAdd")?.addEventListener("click", ()=>{ collectCash(); r.items.push({item:"",qty:1}); render(); });
-  frm.querySelectorAll("[data-cix]").forEach(b=>b.onclick=()=>{ collectCash(); r.items.splice(+b.dataset.cix,1); if(!r.items.length) r.items.push({item:"",qty:1}); render(); });
+function bindCashier(){ bindAgent(); const frm = $("#cash"); const r = S.cash; const known = knownCustomers(); const U = cashUI(); let autoPh = "";
+  const refresh = () => { const R = receiptOf(C.enrich(r)); drawReceipt($("#rc"), R); const kv = $("#cashKv"); if (kv) kv.innerHTML = cashKvHTML(R); };
+  frm.addEventListener("input", e => { collectCash(); const cust = $("#c_customer"), ph = $("#c_phone");
+    if (e.target===cust && cust){ const k = known.find(c=>c.name.toLowerCase()===cust.value.trim().toLowerCase()); if (k && k.phone && (!ph.value || ph.value===autoPh)){ ph.value = k.phone; autoPh = k.phone; r.phone = k.phone; } }
+    const k = e.target.dataset.cp ?? e.target.dataset.cn; if (k!=null){ const it = r.items[+k], cell = $(`[data-camt="${k}"]`); if (it && cell) cell.textContent = f2(N(it.price)*(N(it.qty)||1)); }
+    refresh(); });
+  frm.addEventListener("change", e => { if (e.target.id==="c_date" || e.target.id==="c_delivery"){ collectCash(); render(); } });
+  $("#view .pos__menu").addEventListener("click", e => { const chip = e.target.closest("[data-prange]"); if (chip){ collectCash(); U.range = chip.dataset.prange; render(); return; }
+    const t = e.target.closest("[data-padd]"); if (!t || t.disabled) return; collectCash();
+    const name = t.dataset.padd, ex = r.items.find(x=>!x.custom && x.item===name); if (ex) ex.qty = (N(ex.qty)||1)+1; else r.items.push({item:name, qty:1}); render(); });
+  const q = $("#posQ"); if (q){ q.addEventListener("input", ()=>{ U.q = q.value; posFilter(); }); posFilter(); }
+  frm.addEventListener("click", e => { const b = e.target.closest("[data-cplus],[data-cminus]"); if (!b || b.disabled) return; collectCash();
+    const k = +(b.dataset.cplus ?? b.dataset.cminus), it = r.items[k]; if (!it) return;
+    if (b.dataset.cplus!=null) it.qty = (N(it.qty)||1)+1; else if ((N(it.qty)||1)>1) it.qty = N(it.qty)-1; else r.items.splice(k,1);
+    render(); });
+  $("#cCustom")?.addEventListener("click", ()=>{ collectCash(); r.items.push({custom:true, item:"", name:"", price:0, qty:1}); render(); $(`[data-cn="${r.items.length-1}"]`)?.focus(); });
   $("#cNew").onclick = ()=>{ newCashDraft(); render(); };
   frm.addEventListener("submit", async e => { e.preventDefault(); collectCash();
     if (!r.items.some(x=>x.custom? x.name : x.item)){ toast("Add at least one item", true); return; } if (r.items.some(x=>x.custom && !x.name)){ toast("Name the custom item", true); return; } if (!r.date){ toast("Enter a date", true); return; }
     const row = await issueOrder({...r, status:"Paid"}, row => { r.receiptNo = row.receiptNo; r.id = row.id; }); toast("Saved as receipt "+row.receiptNo); render(); });
   $("#cSavePay")?.addEventListener("click", async ()=>{ collectCash(); const raw = S.orders.find(x=>x.id===r.id); if (raw){ raw.payLink = r.payLink; await saveRow("orders", raw); } toast("Payment link saved"); });
   const cur = () => { collectCash(); return receiptOf(C.enrich(r)); };
-  const name = () => `${r.receiptNo||"receipt"}${r.customer? "_"+r.customer.replace(/[^\w\u0600-\u06FF]+/g,"-"):""}`;
+  const name = () => `${r.receiptNo||"receipt"}${r.customer? "_"+r.customer.replace(/[^\w؀-ۿ]+/g,"-"):""}`;
   $("#cPng").onclick = () => saveCanvas($("#rc"), "png", name()); $("#cPdf").onclick = () => saveCanvas($("#rc"), "pdf", name());
   $("#cLink").onclick = async () => copyText(await customerLink(cur()), "Customer link copied — paste it into WhatsApp");
   $("#cMsg").onclick = async () => { const R = cur(); const link = await customerLink(R); copyText([`Hi${R.customer? " "+R.customer:""}, thank you for your FoFocaccia order 🫓`, `Receipt ${R.no}: ${f2(R.total)} SAR`, `View your receipt: ${link}`, R.payLink? `Pay here: ${R.payLink}`:"", "", receiptText(R)].join("\n"), "Message copied — paste it into WhatsApp"); }; }
