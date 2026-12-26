@@ -127,6 +127,8 @@ The booth cashier is a page of its own, `booth.html`, next to the Tracker (if th
 
 After a sale the screen shows a QR code that opens the customer's receipt on their phone, and a box to send the same receipt link on WhatsApp. **Arabic.** The **عربي** button at the top of the booth turns the whole till to Arabic, right to left; **English** turns it back. The choice is kept on that device, so two tills can differ. Flavours, dips, menu items and section headings show the Arabic names listed in Settings → Booth, one per line as `English = عربي`; a name with no line there shows as the menu writes it. Sales are always saved under the menu's own names, so the Tracker, its reports and the customer's receipt are the same whichever language the cashier used.
 
+**Customer's name.** The order panel has a *Name* box. What the cashier types there is saved on the sale (`customer`) and shows in large letters on the baker's ticket, in the Orders list, on the review page and on the receipt, so the order can be called out by name. It is optional: a sale without a name still goes through. Editing a sale can correct the name. A name taken at the booth is not added to the Tracker's Customers list.
+
 **Orders** (top of every screen) lists the booth sales of a day, today first with arrows to earlier days, with totals by payment method for counting the till and counts of the slices, dips and extra dips sold. Tap a sale to review it. From there anyone signed in at the booth, staff or owner, can show its receipt code again, **edit** it or **delete** it.
 
 - *Edit* puts the sale back on the till: change the lines or the way it was paid, then **Save changes**. The receipt keeps its number, date and time; the row records who changed it and when (`edited`).
