@@ -8,7 +8,10 @@ Everyone who signs in works on the **same live books**: a change saved on one ph
 
 | File | What it is |
 |------|------------|
-| `index.html` | The whole dashboard: styles, views, calculations, receipts, Excel export |
+| `index.html` | The Tracker's page: the header, the tabs and the libraries it loads |
+| `booth.html` | The booth cashier's page for staff: the same script in booth mode, with no tabs, reports or export |
+| `app.js` | The whole app: views, calculations, receipts, Excel export, and the booth cashier |
+| `app.css` | The styles for both pages |
 | `store.js` | Sign-in screen and the shared store. Talks to Supabase (login + Postgres + realtime) and gives the page a tiny document API |
 | `config.js` | Your Supabase URL and public key, plus `ALLOW_SIGNUP` and the business name |
 | `supabase/schema.sql` | The one table everything is stored in, its access rules and the realtime switch |
@@ -116,14 +119,14 @@ Until those steps are done, **Read message** explains which one is missing.
 FoFocaccia now operates under a Freelance document (وثيقة العمل الحر) from the Ministry of Human Resources and Social Development rather than a commercial registration. In Settings → Receipts, put the document code (`FL-794143816`) in the licence number field and the receipt prints "Freelance Licence · وثيقة العمل الحر" instead of "CR No."; put the registered name from the document in the registered-name field; set the licence expiry (4 August 2027) and the dashboard reminds you to renew from 60 days before. Clear the VAT number field once the VAT registration has ended. The live settings are yours to change in the dashboard; the defaults in the code only apply to a fresh install.
 
 
-### Booth: a cashier screen for staff
+### Booth: a cashier page for staff
 
-The **🏪 Booth** tab is a quick till for a stand or pop-up: tap the items, choose how the customer paid (cash, card, transfer), press **Charge**. Each sale is numbered and saved as a normal order (pickup, paid, tagged with the stand's name, with the time and the cashier's sign-in), so it lands in Orders, Daily and the reports like any other. With cash, type or tap the amount received and the screen shows the change.
+The booth cashier is a page of its own, `booth.html`, next to the Tracker (if the Tracker is at `https://you.github.io/Fofocaccia/`, the booth is at `https://you.github.io/Fofocaccia/booth.html`). Staff open that address on the stand's tablet or phone and sign in; they never open the Tracker. The page is a quick till: tap the items, choose how the customer paid (cash, card, transfer), press **Charge**. Each sale is numbered and saved in the Tracker's books as a normal order (pickup, paid, tagged with the stand's name, with the time and the cashier's sign-in), so it lands in Orders, Daily and the reports like any other. With cash, type or tap the amount received and the screen shows the change.
 
-After a sale the screen shows a QR code that opens the customer's receipt on their phone, and a box to send the same receipt link on WhatsApp. **Today at the booth** lists the day's booth sales with totals by payment method for counting the till; tap a sale to show its code again. A cashier cannot edit or cancel a saved sale: the owner issues a credit note from Orders as usual.
+After a sale the screen shows a QR code that opens the customer's receipt on their phone, and a box to send the same receipt link on WhatsApp. **Today at the booth** lists the day's booth sales with totals by payment method for counting the till; tap a sale to show its code again. The booth page cannot edit or cancel a saved sale: the owner issues a credit note from Orders in the Tracker as usual.
 
 If the internet drops, the sale is kept on that device, the screen says so, and it is sent again by itself until it is saved. Keep the page open on that device until the notice clears.
 
-**Settings → Booth** holds the stand's name and the items sold only at the booth (by default *3 Slices* at 35 SAR and *Extra Dip* at 5 SAR); they sit ahead of the normal menu. **Settings → Booth staff** lists the sign-in emails of cashiers. Anyone listed sees only the Booth screen: no tabs, no reports, no Excel export. Each cashier needs their own sign-in first (Create an account on the sign-in screen, or an invite from Supabase → Authentication → Users). The list lives in its own document, `config/staff`.
+**Settings → Booth** holds the stand's name and the items sold only at the booth (by default *3 Slices* at 35 SAR and *Extra Dip* at 5 SAR); they sit ahead of the normal menu. **Settings → Booth staff** lists the sign-in emails of cashiers. Anyone listed is kept out of the Tracker: if they sign in there they are sent straight to the booth page, so they see no tabs, no reports and no Excel export. Each cashier needs their own sign-in first (Create an account on the booth page's sign-in screen, or an invite from Supabase → Authentication → Users). The list lives in its own document, `config/staff`.
 
 This is a screen lock. The database rules in `supabase/schema.sql` still let any signed-in account read and write every document, so list only people you would trust with a till, and keep sign-ups closed (see "Who can sign in") once your team has accounts.

@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en" data-page="booth">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#454b1f">
+<meta name="apple-mobile-web-app-title" content="FoFo Booth">
+<title>FoFocaccia Booth</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&display=swap"><!-- receipts only; the page itself uses the self-hosted fonts -->
+<link rel="preload" href="assets/fonts/bungee-normal-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/rubik-normal-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="app.css">
+</head>
+<!-- The stand's cashier on a page of its own. It runs on the Tracker's script (app.js) in booth mode, so prices,
+     receipt numbers and receipts are the same and every sale lands in the Tracker's books. No tabs, no reports, no export. -->
+<body class="is-booth">
+<div class="top">
+  <div class="brand"><h1><img class="mark" src="assets/img/mark-sand.png" alt="" width="258" height="293"><img class="word" src="assets/img/wordmark-sand.png" alt="FoFocaccia" width="1296" height="264"></h1><small>booth cashier</small><span class="st" id="status">loading…</span><button class="btn sec" id="outBtn" style="padding:4px 10px;font-size:12px" hidden>Sign out</button></div>
+</div>
+<main id="view"><div class="empty">Loading…</div></main>
+<div id="modalHost"></div>
+
+<script src="assets/vendor/qrcode.min.js"></script>
+<script src="assets/vendor/jsbarcode.code128.min.js"></script>
+<script src="assets/vendor/supabase.js"></script>
+<script src="config.js"></script>
+<script src="store.js"></script>
+<div id="qrhost" style="position:absolute;left:-9999px;top:0"></div>
+<script src="app.js"></script>
+</body></html>
