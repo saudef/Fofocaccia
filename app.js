@@ -371,13 +371,13 @@ function saveConfig(key){ // debounced per doc
   clearTimeout(pending[key]); pending[key] = setTimeout(async () => {
     const body = key==="settings" ? S.settings : (key==="goals" ? {months:S.goals} : {items:S[key]});
     if (!db) { try{ localStorage.setItem("fofo."+key, JSON.stringify(body)); }catch(e){} return; }
-    try { await db.doc(docs[key]).set(JSON.parse(JSON.stringify(body))); toast("Saved"); } catch(e){ console.error("save "+key, e); toast("Could not save "+key+": "+(e.code||"")+" "+(e.message||""), true); }
+    try { await db.doc(docs[key]).set(JSON.parse(JSON.stringify(body))); toast(BOOTH ? bt("Saved") : "Saved"); } catch(e){ console.error("save "+key, e); toast("Could not save "+key+": "+(e.code||"")+" "+(e.message||""), true); }
   }, 500);
 }
 async function saveRow(coll, row){ const id = row.id || uid(); const body = {...row}; delete body.id;
   const list = S[coll]; const idx = list.findIndex(x=>x.id===id); if (idx>=0) list[idx] = {...body, id}; else list.push({...body, id});
   if (!db) { try{ localStorage.setItem("fofo."+coll, JSON.stringify(list)); }catch(e){} render(); return true; }
-  let ok = true; try { await db.collection(coll).doc(id).set(JSON.parse(JSON.stringify(body))); toast("Saved"); } catch(e){ ok = false; toast("Could not save: "+(e.message||e.code), true); } render(); return ok; }
+  let ok = true; try { await db.collection(coll).doc(id).set(JSON.parse(JSON.stringify(body))); toast(BOOTH ? bt("Saved") : "Saved"); } catch(e){ ok = false; toast("Could not save: "+(e.message||e.code), true); } render(); return ok; }
 async function deleteRow(coll, id){ if (coll==="orders" && isIssued(id)){ toast("Issued invoice "+S.orders.find(x=>x.id===id).receiptNo+" can't be deleted — issue a credit note from its receipt instead", true); return; }
   S[coll] = S[coll].filter(x=>x.id!==id); if (coll==="expenses" || coll==="filings") saveBill(id, null, true);
   if (!db) { try{ localStorage.setItem("fofo."+coll, JSON.stringify(S[coll])); }catch(e){} render(); return; }
@@ -512,109 +512,109 @@ cashier(){ if (!S.cash) newCashDraft(); const r = S.cash; r.items = (r.items||[]
   </aside></div>
   ${count && !issued? `<a class="pos__bar" href="#cashPanel"><span>${count} item${count>1?"s":""}</span><span>SAR ${f2(R.total)} · View sale</span></a>` : ""}`; },
 booth(){ const B = boothUI(), cfg = boothCfg(), SL = cfg.slices; B.items = (B.items||[]).filter(x=>x.kind==="slices" ? (x.slices||[]).length : x.custom ? x.name : x.item); const dis = !canW() || B.busy;
-  const sales = boothSales(), live = sales.filter(o=>!o.voided && !o.gone), sum = live.reduce((a,o)=>a+o.total,0); const by = new Map(); live.forEach(o=>{ const k = payLabel(o.account||"Other"); by.set(k, (by.get(k)||0)+o.total); });
+  const sales = boothSales(), live = sales.filter(o=>!o.voided && !o.gone), sum = live.reduce((a,o)=>a+o.total,0); const by = new Map(); live.forEach(o=>{ const k = bPay(o.account||"Other"); by.set(k, (by.get(k)||0)+o.total); });
   const pend = boothQueue().length, enter = B.enter ? " bx--in" : "", pop = k => B.pop===k ? " bx-pop" : "";
-  const top = `<header class="bx-top"><img class="bx-top__mark" src="assets/img/mark-sand.png" alt=""><img class="bx-top__word" src="assets/img/wordmark-sand.png" alt="FoFocaccia"><span class="bx-top__tag">Booth</span>
-    ${pend? `<span class="bx-top__warn">${pend} waiting for internet</span>` : !S.dbOn ? `<span class="bx-top__warn">Saving on this device only</span>` : ""}
-    ${B.edit? `<span class="bx-top__warn">Editing ${esc(B.edit.no)}</span>`:""}<button type="button" class="bx-top__today" data-btoday>Orders · today ${live.length} sale${live.length===1?"":"s"} · SAR ${sar(sum)}</button>${user? `<button type="button" class="bx-top__out" data-bout>Sign out</button>` : ""}</header>`;
-  const back = `<button type="button" class="bx-back" data-bgo="start" aria-label="Back to the start">←</button>`;
+  const top = `<header class="bx-top"><img class="bx-top__mark" src="assets/img/mark-sand.png" alt=""><img class="bx-top__word" src="assets/img/wordmark-sand.png" alt="FoFocaccia"><span class="bx-top__tag">${bt("Booth")}</span>
+    ${pend? `<span class="bx-top__warn">${bt("{0} waiting for internet", pend)}</span>` : !S.dbOn ? `<span class="bx-top__warn">${bt("Saving on this device only")}</span>` : ""}
+    ${B.edit? `<span class="bx-top__warn">${bt("Editing")} ${bno(B.edit.no)}</span>`:""}<button type="button" class="bx-top__today" data-btoday>${AR()? "الطلبات · مبيعات اليوم: "+live.length+" · "+bMoney(sum) : "Orders · today "+live.length+" sale"+(live.length===1?"":"s")+" · "+bMoney(sum)}</button><button type="button" class="bx-top__out bx-top__lang" data-blang lang="${AR()?"en":"ar"}">${AR()? "English" : "عربي"}</button>${user? `<button type="button" class="bx-top__out" data-bout>${bt("Sign out")}</button>` : ""}</header>`;
+  const back = `<button type="button" class="bx-back" data-bgo="start" aria-label="${bt("Back to the start")}">${AR()? "→" : "←"}</button>`;
   // ---- sale saved: the amount, the change, and the receipt code at the side
   if (B.done){ const o = C.orders.find(x=>x.id===B.done.id);
     if (o){ const R = receiptOf(o), cashIn = N(B.done.cash), waiting = boothQueue().some(r=>r.id===o.id);
-      return `<div class="bx${enter}"><div class="bx-main">${top}<div class="bx-paid">
-        <svg class="bx-tick" viewBox="0 0 64 64" role="img" aria-label="Saved"><circle cx="32" cy="32" r="30"/><path d="M19 33 L28 42 L46 23"/></svg>
-        <p class="bx-paid__k">${B.done.again? "Receipt" : B.done.edited? "Changes saved · Receipt" : "Sale saved · Receipt"} ${esc(R.no||"")}</p>
-        <p class="bx-paid__amt">SAR ${sar(R.total)}</p>
-        ${cashIn>R.total+0.004? `<p class="bx-paid__change"><span>Give change</span><b>SAR ${sar(cashIn-R.total)}</b></p>`:""}
-        <p class="bx-note">${esc(payLabel(o.account||""))}${cashIn? " · received "+sar(cashIn) : ""}</p>
-        ${waiting? `<p class="bx-warn">Saved on this device. It goes into the books by itself when the internet is back, so keep this page open.</p>`:""}
+      return `<div class="bx${enter}"${AR()? ' dir="rtl" lang="ar"' : ""}><div class="bx-main">${top}<div class="bx-paid">
+        <svg class="bx-tick" viewBox="0 0 64 64" role="img" aria-label="${bt("Saved")}"><circle cx="32" cy="32" r="30"/><path d="M19 33 L28 42 L46 23"/></svg>
+        <p class="bx-paid__k">${bt(B.done.again? "Receipt" : B.done.edited? "Changes saved · Receipt" : "Sale saved · Receipt")} ${bno(R.no||"")}</p>
+        <p class="bx-paid__amt">${bMoney(R.total)}</p>
+        ${cashIn>R.total+0.004? `<p class="bx-paid__change"><span>${bt("Give change")}</span><b>${bMoney(cashIn-R.total)}</b></p>`:""}
+        <p class="bx-note">${esc(bPay(o.account||""))}${cashIn? " · "+bt("received")+" "+sar(cashIn) : ""}</p>
+        ${waiting? `<p class="bx-warn">${bt("Saved on this device. It goes into the books by itself when the internet is back, so keep this page open.")}</p>`:""}
       </div></div>
-      <aside class="bx-side bx-side--rc" id="bxOrder"><div class="bx-side__h"><h2>Receipt</h2></div>
-        <div class="bx-qr"><img id="boothQr" alt="QR code that opens this receipt" width="400" height="400"><p class="bx-note" id="boothQrNote">The customer scans this to get the receipt.</p></div>
-        <input class="bx-in" id="boothPhone" type="tel" inputmode="tel" autocomplete="off" placeholder="Customer's WhatsApp number" aria-label="Customer's WhatsApp number">
-        <button type="button" class="bx-chip" id="boothWa">Send on WhatsApp</button>
-        <button type="button" class="bx-big bx-big--on" id="boothNew">${B.done.again? "Back to the till" : "New order"}</button>
-        <details class="bx-rc"><summary>Show the receipt</summary><canvas id="rc" style="width:100%;height:auto;margin-top:8px"></canvas></details>
+      <aside class="bx-side bx-side--rc" id="bxOrder"><div class="bx-side__h"><h2>${bt("Receipt")}</h2></div>
+        <div class="bx-qr"><img id="boothQr" alt="${bt("QR code that opens this receipt")}" width="400" height="400"><p class="bx-note" id="boothQrNote">${bt("The customer scans this to get the receipt.")}</p></div>
+        <input class="bx-in" id="boothPhone" type="tel" inputmode="tel" autocomplete="off" placeholder="${bt("Customer's WhatsApp number")}" aria-label="${bt("Customer's WhatsApp number")}">
+        <button type="button" class="bx-chip" id="boothWa">${bt("Send on WhatsApp")}</button>
+        <button type="button" class="bx-big bx-big--on" id="boothNew">${bt(B.done.again? "Back to the till" : "New order")}</button>
+        <details class="bx-rc"><summary>${bt("Show the receipt")}</summary><canvas id="rc" style="width:100%;height:auto;margin-top:8px"></canvas></details>
       </aside></div>`; }
     B.done = null; }
   if (!["start","slices","whole","today","sale"].includes(B.screen)) B.screen = "start";
   // ---- the order, at the side of every screen
   const R = receiptOf(C.enrich(boothDraft(B))); const count = B.items.reduce((a,x)=>a+(x.kind==="slices" ? 1 : (N(x.qty)||1)),0);
-  const step = (k,q) => `<span class="bx-step"><button type="button" data-bminus="${k}" aria-label="One less" ${dis?"disabled":""}>−</button><span>${N(q)||1}</span><button type="button" data-bplus="${k}" aria-label="One more" ${dis?"disabled":""}>+</button></span>`;
-  const empty = {start:`Nothing yet.<br>Tap ${esc(SL.name)} or Whole focaccia.`, slices:"Pick 3 slices and a dip,<br>then add them here.", whole:"Tap an item to add it.", today:"Nothing in this order.", sale:"Nothing in this order."}[B.screen];
+  const step = (k,q) => `<span class="bx-step"><button type="button" data-bminus="${k}" aria-label="${bt("One less")}" ${dis?"disabled":""}>−</button><span>${N(q)||1}</span><button type="button" data-bplus="${k}" aria-label="${bt("One more")}" ${dis?"disabled":""}>+</button></span>`;
+  const empty = {start:bt("Nothing yet.<br>Tap {0} or Whole focaccia.", esc(bn(SL.name))), slices:bt("Pick 3 slices and a dip,<br>then add them here."), whole:bt("Tap an item to add it."), today:bt("Nothing in this order."), sale:bt("Nothing in this order.")}[B.screen];
   const lines = B.items.length ? B.items.map((it,k)=> it.kind==="slices"
-    ? `<div class="bx-line${k===B.items.length-1? pop("line"):""}"><div class="bx-line__t"><b>${esc(SL.name)}</b><small>${esc(it.slices.join(" · "))}</small><small>Dip: ${esc(it.dip)}${it.extra? " + extra "+esc(it.extra) : ""}</small></div><b>${sar((it.price ?? SL.price)+(it.extra? (it.extraPrice ?? SL.extraPrice) : 0))}</b><button type="button" class="bx-x" data-brm="${k}" aria-label="Remove these slices" ${dis?"disabled":""}>✕</button></div>`
-    : `<div class="bx-line bx-line--c"><div class="bx-line__t"><b>${esc(it.custom? it.name : it.item)}</b></div>${step(k, it.qty)}<b>${sar((it.custom? N(it.price) : N((C.menu[it.item]||{}).price))*(N(it.qty)||1))}</b></div>`).join("") : `<div class="bx-empty">${empty}</div>`;
+    ? `<div class="bx-line${k===B.items.length-1? pop("line"):""}"><div class="bx-line__t"><b>${esc(bn(SL.name))}</b><small>${esc(it.slices.map(bn).join(" · "))}</small><small>${bt("Dip")}: ${esc(bn(it.dip))}${it.extra? " + "+bt("extra")+" "+esc(bn(it.extra)) : ""}</small></div><b>${sar((it.price ?? SL.price)+(it.extra? (it.extraPrice ?? SL.extraPrice) : 0))}</b><button type="button" class="bx-x" data-brm="${k}" aria-label="${bt("Remove these slices")}" ${dis?"disabled":""}>✕</button></div>`
+    : `<div class="bx-line bx-line--c"><div class="bx-line__t"><b>${esc(bn(it.custom? it.name : it.item))}</b></div>${step(k, it.qty)}<b>${sar((it.custom? N(it.price) : N((C.menu[it.item]||{}).price))*(N(it.qty)||1))}</b></div>`).join("") : `<div class="bx-empty">${empty}</div>`;
   const rank = a => isCashAcct(a) ? 0 : /card|pos|mada|شبكة|بطاق/i.test(a) ? 1 : /bank|transfer|تحويل/i.test(a) ? 2 : 3; const accts = (S.settings.accounts||[]).map(a=>a.name).filter(Boolean).sort((a,b)=>rank(a)-rank(b)); const cash = isCashAcct(B.account);
   const quick = [...new Set([R.total, ...[10,20,50,100,200,500].filter(v=>v>R.total)])].slice(0,5), can = count && B.account && !dis;
-  const side = `<aside class="bx-side" id="bxOrder"><div class="bx-side__h"><h2>${B.edit? "Editing "+esc(B.edit.no) : "Order"}</h2>${B.edit? `<button type="button" class="bx-clear" id="boothEditCancel" ${dis?"disabled":""}>Cancel edit</button>` : count? `<button type="button" class="bx-clear" id="boothClear" ${dis?"disabled":""}>Clear</button>`:""}</div>
+  const side = `<aside class="bx-side" id="bxOrder"><div class="bx-side__h"><h2>${B.edit? bt("Editing")+" "+bno(B.edit.no) : bt("Order")}</h2>${B.edit? `<button type="button" class="bx-clear" id="boothEditCancel" ${dis?"disabled":""}>${bt("Cancel edit")}</button>` : count? `<button type="button" class="bx-clear" id="boothClear" ${dis?"disabled":""}>${bt("Clear")}</button>`:""}</div>
     <div class="bx-lines">${lines}</div>
-    ${R.rate? `<div class="bx-vat"><span>Before VAT</span><span>${f2(R.net)}</span></div><div class="bx-vat"><span>VAT ${Math.round(R.rate*100)}%</span><span>${f2(R.vat)}</span></div>`:""}
-    <div class="bx-total"><span>Total</span><b id="bxTotal">SAR ${sar(R.total)}</b></div>
-    <div class="bx-pay" role="group" aria-label="How the customer paid">${accts.map(a=>`<button type="button" class="bx-chip${B.account===a?" is-on":""}" data-bpay="${esc(a)}" aria-pressed="${B.account===a}" ${dis?"disabled":""}>${esc(payLabel(a))}</button>`).join("")}</div>
-    ${cash && count? `<div class="bx-cash"><label for="boothCash">Cash received</label><input class="bx-in" id="boothCash" type="number" inputmode="decimal" min="0" step="any" value="${esc(B.cash)}"></div>
-      <div class="bx-quick">${quick.map((v,i)=>`<button type="button" class="bx-chip" data-bcash="${v}">${i===0 && v===R.total? "Exact" : sar(v)}</button>`).join("")}</div><p class="bx-change" id="boothChange">${boothChangeText(B.cash, R.total)}</p>`:""}
-    <button type="button" class="bx-big${can? " bx-big--on bx-glow":""}" id="boothCharge" ${can?"":"disabled"}>${B.busy? "Saving…" : (B.edit? "Save changes · SAR " : "Charge SAR ")+sar(R.total)}</button>
-    <p class="bx-note bx-hint">${!count? "Add something first." : !B.account? "Choose how the customer paid." : B.edit? "Change the order, then save. The receipt keeps its number." : "Take the payment, then press Charge."}</p></aside>`;
-  const bar = count ? `<a class="bx-bar" href="#bxOrder"><span>${count} item${count>1?"s":""}</span><span>SAR ${sar(R.total)} · View order</span></a>` : "";
-  const wrap = main => `<div class="bx${enter}"><div class="bx-main">${top}${main}</div>${side}${bar}</div>`;
+    ${R.rate? `<div class="bx-vat"><span>${bt("Before VAT")}</span><span>${f2(R.net)}</span></div><div class="bx-vat"><span>${bt("VAT")} ${Math.round(R.rate*100)}%</span><span>${f2(R.vat)}</span></div>`:""}
+    <div class="bx-total"><span>${bt("Total")}</span><b id="bxTotal">${bMoney(R.total)}</b></div>
+    <div class="bx-pay" role="group" aria-label="${bt("How the customer paid")}">${accts.map(a=>`<button type="button" class="bx-chip${B.account===a?" is-on":""}" data-bpay="${esc(a)}" aria-pressed="${B.account===a}" ${dis?"disabled":""}>${esc(bPay(a))}</button>`).join("")}</div>
+    ${cash && count? `<div class="bx-cash"><label for="boothCash">${bt("Cash received")}</label><input class="bx-in" id="boothCash" type="number" inputmode="decimal" min="0" step="any" value="${esc(B.cash)}"></div>
+      <div class="bx-quick">${quick.map((v,i)=>`<button type="button" class="bx-chip" data-bcash="${v}">${i===0 && v===R.total? bt("Exact") : sar(v)}</button>`).join("")}</div><p class="bx-change" id="boothChange">${boothChangeText(B.cash, R.total)}</p>`:""}
+    <button type="button" class="bx-big${can? " bx-big--on bx-glow":""}" id="boothCharge" ${can?"":"disabled"}>${B.busy? bt("Saving…") : bt(B.edit? "Save changes · {0}" : "Charge {0}", bMoney(R.total))}</button>
+    <p class="bx-note bx-hint">${bt(!count? "Add something first." : !B.account? "Choose how the customer paid." : B.edit? "Change the order, then save. The receipt keeps its number." : "Take the payment, then press Charge.")}</p></aside>`;
+  const bar = count ? `<a class="bx-bar" href="#bxOrder"><span>${AR()? "الأصناف: "+count : count+" item"+(count>1?"s":"")}</span><span>${bMoney(R.total)} · ${bt("View order")}</span></a>` : "";
+  const wrap = main => `<div class="bx${enter}"${AR()? ' dir="rtl" lang="ar"' : ""}><div class="bx-main">${top}${main}</div>${side}${bar}</div>`;
   // ---- 1 · start: two choices
   if (B.screen==="start"){ const loaves = boothGroups().flatMap(g=>g.items).filter(m=>m.group==="Focaccia" && N(m.price)>0).map(m=>N(m.price)), from = loaves.length ? Math.min(...loaves) : 0;
     const sl = (f,c) => `<span class="bx-art__s bx-art__s--${c}">${bxCrop(f)}</span>`;
-    return wrap(`<div class="bx-h"><h1>New order</h1><p>What would they like?</p></div>
+    return wrap(`<div class="bx-h"><h1>${bt("New order")}</h1><p>${bt("What would they like?")}</p></div>
     <div class="bx-choices">
       <button type="button" class="bx-choice bx-choice--slices" data-bgo="slices" ${dis?"disabled":""}><span class="bx-art" aria-hidden="true">${sl("himalayan",1)}${sl("za'atar",2)}${sl("cinnamon",3)}</span>
-        <span class="bx-choice__t">${esc(SL.name)}</span><span class="bx-choice__d"><span class="bx-pill">${sar(SL.price)} SAR</span>Any 3 flavours + 1 dip</span></button>
+        <span class="bx-choice__t">${esc(bn(SL.name))}</span><span class="bx-choice__d"><span class="bx-pill">${bPrice(SL.price)}</span>${bt("Any 3 flavours + 1 dip")}</span></button>
       <button type="button" class="bx-choice bx-choice--whole" data-bgo="whole" ${dis?"disabled":""}><span class="bx-art" aria-hidden="true"><span class="bx-art__sun"></span><img class="bx-art__loaf" src="assets/img/menu/xl-cherry-tomato.webp" alt=""></span>
-        <span class="bx-choice__t">Whole focaccia</span><span class="bx-choice__d">${from? `<span class="bx-pill">From ${sar(from)} SAR</span>`:""}The full loaf</span></button>
+        <span class="bx-choice__t">${bt("Whole focaccia")}</span><span class="bx-choice__d">${from? `<span class="bx-pill">${bt("From {0}", bPrice(from))}</span>`:""}${bt("The full loaf")}</span></button>
     </div>`); }
   // ---- 2 · 3 slices: the flavours, the dip, an extra dip
   if (B.screen==="slices"){ B.picks = (B.picks||[]).filter(f=>SL.flavours.includes(f)).slice(0,3); if (!SL.dips.includes(B.dip)) B.dip = ""; const xs = [...new Set([...SL.extras, ...SL.dips])]; if (!xs.includes(B.extra)) B.extra = "";
     const left = 3 - B.picks.length, ready = !left && !!B.dip, price = SL.price + (B.extra ? SL.extraPrice : 0), n = f => B.picks.filter(p=>p===f).length;
-    return wrap(`<div class="bx-h">${back}<h1>${esc(SL.name)}</h1><span class="bx-pill">${sar(SL.price)} SAR</span><p class="bx-h__r">${left ? B.picks.length+" of 3 slices" : B.dip ? "Ready to add" : "Now choose the dip"}</p></div>
-    <div class="bx-slots">${[0,1,2].map(k=>{ const f = B.picks[k]; return f ? `<button type="button" class="bx-slot is-full" data-bslot="${k}" aria-label="Slice ${k+1}: ${esc(f)}. Tap to remove" ${dis?"disabled":""}><span class="${pop("slot"+k).trim()}">${bxCrop(f)}</span><b>${esc(f)}</b><i aria-hidden="true">✕</i></button>` : `<div class="bx-slot"><span class="bx-slot__n">${k+1}</span><b>Slice ${k+1}</b></div>`; }).join("")}</div>
-    <h3 class="bx-lab">Flavours</h3>
-    <div class="bx-flavs">${SL.flavours.map((f,i)=>`<button type="button" class="bx-flav${n(f)?" is-on":""}" data-bfl="${i}" ${dis || !left?"disabled":""} aria-label="${esc(f)}${n(f)? ", "+n(f)+" chosen":""}">${bxCrop(f)}<b>${esc(f)}</b>${n(f)?`<span class="bx-badge${pop("fl"+i)}">${n(f)}</span>`:""}</button>`).join("")}</div>
-    <h3 class="bx-lab">Dip · included</h3>
-    <div class="bx-chips bx-chips--3" role="group" aria-label="The dip that comes with the slices">${SL.dips.map((d,i)=>`<button type="button" class="bx-chip${B.dip===d?" is-on":""}" data-bdip="${i}" aria-pressed="${B.dip===d}" ${dis?"disabled":""}>${esc(d)}</button>`).join("")}</div>
-    <h3 class="bx-lab">Extra dip · +${sar(SL.extraPrice)} SAR</h3>
-    <div class="bx-chips" role="group" aria-label="An extra dip"><button type="button" class="bx-chip${!B.extra?" is-on":""}" data-bextra="-1" aria-pressed="${!B.extra}" ${dis?"disabled":""}>None</button>${xs.map((d,i)=>`<button type="button" class="bx-chip${B.extra===d?" is-on":""}" data-bextra="${i}" aria-pressed="${B.extra===d}" ${dis?"disabled":""}>${esc(d)}</button>`).join("")}</div>
-    <button type="button" class="bx-big bx-add${ready? " bx-big--on bx-glow":""}" id="bxAdd" ${ready && !dis?"":"disabled"}>${ready ? "Add to order · "+sar(price)+" SAR" : left ? "Pick "+left+" more slice"+(left>1?"s":"") : "Choose the dip"}</button>`); }
+    return wrap(`<div class="bx-h">${back}<h1>${esc(bn(SL.name))}</h1><span class="bx-pill">${bPrice(SL.price)}</span><p class="bx-h__r">${left ? bt("{0} of 3 slices", B.picks.length) : bt(B.dip ? "Ready to add" : "Now choose the dip")}</p></div>
+    <div class="bx-slots">${[0,1,2].map(k=>{ const f = B.picks[k]; return f ? `<button type="button" class="bx-slot is-full" data-bslot="${k}" aria-label="Slice ${k+1}: ${esc(f)}. Tap to remove" ${dis?"disabled":""}><span class="${pop("slot"+k).trim()}">${bxCrop(f)}</span><b>${esc(bn(f))}</b><i aria-hidden="true">✕</i></button>` : `<div class="bx-slot"><span class="bx-slot__n">${k+1}</span><b>${bt("Slice")} ${k+1}</b></div>`; }).join("")}</div>
+    <h3 class="bx-lab">${bt("Flavours")}</h3>
+    <div class="bx-flavs">${SL.flavours.map((f,i)=>`<button type="button" class="bx-flav${n(f)?" is-on":""}" data-bfl="${i}" ${dis || !left?"disabled":""} aria-label="${esc(f)}${n(f)? ", "+n(f)+" chosen":""}">${bxCrop(f)}<b>${esc(bn(f))}</b>${n(f)?`<span class="bx-badge${pop("fl"+i)}">${n(f)}</span>`:""}</button>`).join("")}</div>
+    <h3 class="bx-lab">${bt("Dip · included")}</h3>
+    <div class="bx-chips bx-chips--3" role="group" aria-label="${bt("The dip that comes with the slices")}">${SL.dips.map((d,i)=>`<button type="button" class="bx-chip${B.dip===d?" is-on":""}" data-bdip="${i}" aria-pressed="${B.dip===d}" ${dis?"disabled":""}>${esc(bn(d))}</button>`).join("")}</div>
+    <h3 class="bx-lab">${bt("Extra dip")} · +${bPrice(SL.extraPrice)}</h3>
+    <div class="bx-chips" role="group" aria-label="${bt("An extra dip")}"><button type="button" class="bx-chip${!B.extra?" is-on":""}" data-bextra="-1" aria-pressed="${!B.extra}" ${dis?"disabled":""}>${bt("None")}</button>${xs.map((d,i)=>`<button type="button" class="bx-chip${B.extra===d?" is-on":""}" data-bextra="${i}" aria-pressed="${B.extra===d}" ${dis?"disabled":""}>${esc(bn(d))}</button>`).join("")}</div>
+    <button type="button" class="bx-big bx-add${ready? " bx-big--on bx-glow":""}" id="bxAdd" ${ready && !dis?"":"disabled"}>${ready ? bt("Add to order · {0}", bPrice(price)) : left ? bPick(left) : bt("Choose the dip")}</button>`); }
   // ---- 3 · whole focaccia: the menu, tap to add
   if (B.screen==="whole"){ const hide = new Set([...cfg.items.map(x=>normName(x.name)), normName(SL.name), normName(BOOTH_EXTRA)]);
     const groups = boothGroups().map(g=>({...g, items:g.items.filter(m=>!hide.has(normName(m.name)))})).filter(g=>g.items.length), more = cfg.items.filter(x=>normName(x.name)!==normName(SL.name));
     const qtyOf = name => B.items.filter(x=>!x.kind && !x.custom && x.item===name).reduce((a,x)=>a+(N(x.qty)||1),0), qtyOfS = name => B.items.filter(x=>x.custom && x.name===name).reduce((a,x)=>a+(N(x.qty)||1),0);
-    const chips = [["","All"], ...groups.map(g=>[g.key, g.label]), ...(more.length? [["~booth","Booth extras"]] : [])]; if (!chips.some(([k])=>k===B.range)) B.range = "";
-    const tile = (name, price, q, attr, i) => `<button type="button" class="bx-loaf${q?" is-on":""}" ${attr} style="animation-delay:${Math.min(i,12)*35}ms" ${dis?"disabled":""} aria-label="Add ${esc(name)}, ${sar(price)} SAR${q? ", "+q+" in this order":""}"><span class="bx-loaf__art">${bxPhoto(name)? `<img src="${bxPhoto(name)}" alt="" loading="lazy" decoding="async">` : `<img class="bx-loaf__mark" src="assets/img/menu/mark-ink.png" alt="">`}</span>${q?`<span class="bx-badge${pop("loaf:"+name)}">${q}</span>`:""}<b>${esc(name)}</b><span class="bx-loaf__p">${sar(price)} SAR</span></button>`;
+    const chips = [["",bt("All")], ...groups.map(g=>[g.key, bn(g.label)]), ...(more.length? [["~booth",bt("Booth extras")]] : [])]; if (!chips.some(([k])=>k===B.range)) B.range = "";
+    const tile = (name, price, q, attr, i) => `<button type="button" class="bx-loaf${q?" is-on":""}" ${attr} style="animation-delay:${Math.min(i,12)*35}ms" ${dis?"disabled":""} aria-label="Add ${esc(name)}, ${bPrice(price)}${q? ", "+q+" in this order":""}"><span class="bx-loaf__art">${bxPhoto(name)? `<img src="${bxPhoto(name)}" alt="" loading="lazy" decoding="async">` : `<img class="bx-loaf__mark" src="assets/img/menu/mark-ink.png" alt="">`}</span>${q?`<span class="bx-badge${pop("loaf:"+name)}">${q}</span>`:""}<b>${esc(bn(name))}</b><span class="bx-loaf__p">${bPrice(price)}</span></button>`;
     const shown = groups.filter(g=>!B.range || g.key===B.range), showMore = more.length && (!B.range || B.range==="~booth"), many = shown.length + (showMore?1:0) > 1; let i = 0;
-    return wrap(`<div class="bx-h">${back}<h1>Whole focaccia</h1><p class="bx-h__r">Tap an item to add it</p></div>
-    ${chips.length>2? `<div class="bx-chips bx-chips--row" role="group" aria-label="Show one line">${chips.map(([k,l])=>`<button type="button" class="bx-chip${B.range===k?" is-on":""}" data-prange="${esc(k)}" aria-pressed="${B.range===k}">${esc(l)}</button>`).join("")}</div>`:""}
-    ${shown.map(g=>`${many? `<h3 class="bx-lab">${esc(g.label)}</h3>`:""}<div class="bx-loaves">${g.items.map(m=>tile(m.name, N(m.price), qtyOf(m.name), `data-padd="${esc(m.name)}"`, i++)).join("")}</div>`).join("")}
-    ${showMore? `${many? `<h3 class="bx-lab">Booth extras</h3>`:""}<div class="bx-loaves">${more.map(x=>tile(x.name, x.price, qtyOfS(x.name), `data-bspec="${cfg.items.indexOf(x)}"`, i++)).join("")}</div>`:""}
-    ${!shown.length && !showMore? `<div class="bx-empty">The menu is empty. The owner adds items in the Tracker.</div>`:""}`); }
+    return wrap(`<div class="bx-h">${back}<h1>${bt("Whole focaccia")}</h1><p class="bx-h__r">${bt("Tap an item to add it")}</p></div>
+    ${chips.length>2? `<div class="bx-chips bx-chips--row" role="group" aria-label="${bt("Show one line")}">${chips.map(([k,l])=>`<button type="button" class="bx-chip${B.range===k?" is-on":""}" data-prange="${esc(k)}" aria-pressed="${B.range===k}">${esc(l)}</button>`).join("")}</div>`:""}
+    ${shown.map(g=>`${many? `<h3 class="bx-lab">${esc(bn(g.label))}</h3>`:""}<div class="bx-loaves">${g.items.map(m=>tile(m.name, N(m.price), qtyOf(m.name), `data-padd="${esc(m.name)}"`, i++)).join("")}</div>`).join("")}
+    ${showMore? `${many? `<h3 class="bx-lab">${bt("Booth extras")}</h3>`:""}<div class="bx-loaves">${more.map(x=>tile(x.name, x.price, qtyOfS(x.name), `data-bspec="${cfg.items.indexOf(x)}"`, i++)).join("")}</div>`:""}
+    ${!shown.length && !showMore? `<div class="bx-empty">${bt("The menu is empty. The owner adds items in the Tracker.")}</div>`:""}`); }
   // ---- one saved sale: review it, change it, delete it
   if (B.screen==="sale"){ const raw = S.orders.find(o=>o.id===B.view), o = raw && (raw.deleted ? {...C.enrich(raw), gone:true} : C.orders.find(x=>x.id===raw.id));
     if (o){ const RS = receiptOf(o), voided = S.orders.some(x=>x.creditOf===o.id), locked = !!RS.rate, amt = i => (i.custom? N(i.price) : N((C.menu[i.item]||{}).price))*(N(i.qty)||1);
-      const meta = [["Paid by", payLabel(o.account||"")], ["Sold", boothDayLabel(o.date)+(o.time? " · "+o.time : "")], ["Cashier", o.by||""], ["Changed", boothStamp(o.edited)], ["Deleted", boothStamp(o.deleted)]].filter(([,v])=>v);
-      return wrap(`<div class="bx-h"><button type="button" class="bx-back" data-bgo="today" aria-label="Back to the orders">←</button><h1>Receipt ${esc(o.receiptNo)}</h1><span class="bx-pill">SAR ${sar(o.total)}</span>${o.gone? `<span class="bx-tag bx-tag--off">Deleted</span>` : voided? `<span class="bx-tag bx-tag--off">Cancelled</span>` : o.edited? `<span class="bx-tag">Changed</span>` : ""}</div>
-      <div class="bx-card">${o.items.map(i=>`<div class="bx-dl"><div><b>${N(i.qty)>1? i.qty+"× " : ""}${esc(i.label)}</b>${Array.isArray(i.slices) && i.slices.length? `<small>${esc(i.slices.join(" · "))}</small>${i.dip? `<small>Dip: ${esc(i.dip)}</small>`:""}` : i.extra && i.dip? `<small>${esc(i.dip)}</small>` : ""}</div><b>${sar(amt(i))}</b></div>`).join("")}
-        <div class="bx-total"><span>Total</span><b>SAR ${sar(o.total)}</b></div>
-        <dl class="bx-meta">${meta.map(([k,v])=>`<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl></div>
-      ${o.gone? `<p class="bx-note">This sale is deleted: it is left out of the totals and the books. Restoring puts it back as it was.</p><div class="bx-acts"><button type="button" class="bx-btn" data-brestore="${esc(o.id)}" ${dis?"disabled":""}>Restore this sale</button></div>`
-        : voided? `<p class="bx-note">The owner cancelled this sale with a credit note, so it cannot be changed here.</p><div class="bx-acts"><button type="button" class="bx-btn" data-bopen="${esc(o.id)}">Show receipt code</button></div>`
-        : locked? `<p class="bx-note">This sale was issued with VAT, so it is locked. To correct it, the owner issues a credit note from Orders in the Tracker.</p><div class="bx-acts"><button type="button" class="bx-btn" data-bopen="${esc(o.id)}">Show receipt code</button></div>`
-        : B.confirm===o.id? `<div class="bx-warn bx-confirm"><p><b>Delete receipt ${esc(o.receiptNo)}, SAR ${sar(o.total)}?</b> It leaves today's totals and the books. It can be restored from this list later.</p><div class="bx-acts"><button type="button" class="bx-btn bx-btn--danger" data-bdelyes="${esc(o.id)}" ${dis?"disabled":""}>Yes, delete it</button><button type="button" class="bx-btn" data-bdelno>Keep it</button></div></div>`
-        : `<div class="bx-acts"><button type="button" class="bx-btn" data-bopen="${esc(o.id)}">Show receipt code</button><button type="button" class="bx-btn bx-btn--main" data-bedit="${esc(o.id)}" ${dis?"disabled":""}>Edit</button><button type="button" class="bx-btn bx-btn--danger" data-bdel="${esc(o.id)}" ${dis?"disabled":""}>Delete</button></div>`}`); }
+      const meta = [["Paid by", bPay(o.account||"")], ["Sold", boothDayLabel(o.date)+(o.time? " · "+o.time : "")], ["Cashier", o.by||""], ["Changed", boothStamp(o.edited)], ["Deleted", boothStamp(o.deleted)]].filter(([,v])=>v);
+      return wrap(`<div class="bx-h"><button type="button" class="bx-back" data-bgo="today" aria-label="${bt("Back to the orders")}">${AR()? "→" : "←"}</button><h1>${bt("Receipt")} ${bno(o.receiptNo)}</h1><span class="bx-pill">${bMoney(o.total)}</span>${o.gone? `<span class="bx-tag bx-tag--off">${bt("Deleted")}</span>` : voided? `<span class="bx-tag bx-tag--off">${bt("Cancelled")}</span>` : o.edited? `<span class="bx-tag">${bt("Changed")}</span>` : ""}</div>
+      <div class="bx-card">${o.items.map(i=>`<div class="bx-dl"><div><b>${N(i.qty)>1? i.qty+"× " : ""}${esc(bn(i.label))}</b>${Array.isArray(i.slices) && i.slices.length? `<small>${esc(i.slices.map(bn).join(" · "))}</small>${i.dip? `<small>${bt("Dip")}: ${esc(bn(i.dip))}</small>`:""}` : i.extra && i.dip? `<small>${esc(bn(i.dip))}</small>` : ""}</div><b>${sar(amt(i))}</b></div>`).join("")}
+        <div class="bx-total"><span>${bt("Total")}</span><b>${bMoney(o.total)}</b></div>
+        <dl class="bx-meta">${meta.map(([k,v])=>`<div><dt>${bt(k)}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl></div>
+      ${o.gone? `<p class="bx-note">${bt("This sale is deleted: it is left out of the totals and the books. Restoring puts it back as it was.")}</p><div class="bx-acts"><button type="button" class="bx-btn" data-brestore="${esc(o.id)}" ${dis?"disabled":""}>${bt("Restore this sale")}</button></div>`
+        : voided? `<p class="bx-note">${bt("The owner cancelled this sale with a credit note, so it cannot be changed here.")}</p><div class="bx-acts"><button type="button" class="bx-btn" data-bopen="${esc(o.id)}">${bt("Show receipt code")}</button></div>`
+        : locked? `<p class="bx-note">${bt("This sale was issued with VAT, so it is locked. To correct it, the owner issues a credit note from Orders in the Tracker.")}</p><div class="bx-acts"><button type="button" class="bx-btn" data-bopen="${esc(o.id)}">${bt("Show receipt code")}</button></div>`
+        : B.confirm===o.id? `<div class="bx-warn bx-confirm"><p><b>${bt("Delete receipt {0}, {1}?", bno(o.receiptNo), bMoney(o.total))}</b>${bt(" It leaves today's totals and the books. It can be restored from this list later.")}</p><div class="bx-acts"><button type="button" class="bx-btn bx-btn--danger" data-bdelyes="${esc(o.id)}" ${dis?"disabled":""}>${bt("Yes, delete it")}</button><button type="button" class="bx-btn" data-bdelno>${bt("Keep it")}</button></div></div>`
+        : `<div class="bx-acts"><button type="button" class="bx-btn" data-bopen="${esc(o.id)}">${bt("Show receipt code")}</button><button type="button" class="bx-btn bx-btn--main" data-bedit="${esc(o.id)}" ${dis?"disabled":""}>${bt("Edit")}</button><button type="button" class="bx-btn bx-btn--danger" data-bdel="${esc(o.id)}" ${dis?"disabled":""}>${bt("Delete")}</button></div>`}`); }
     B.screen = "today"; }
   // ---- the orders of a day: totals for counting the till, what sold, and every sale to open
-  const today = boothDay(); if (!B.day || B.day>today) B.day = today; const ds = B.day===today ? sales : boothSales(B.day), dl = ds.filter(o=>!o.voided && !o.gone), dsum = dl.reduce((a,o)=>a+o.total,0), dby = new Map(); dl.forEach(o=>{ const k = payLabel(o.account||"Other"); dby.set(k, (dby.get(k)||0)+o.total); });
-  const T = boothTally(dl), tally = (h, m) => m.length? `<h3 class="bx-lab">${h}</h3><div class="bx-tally">${m.map(([k,v])=>`<span><b>${v}</b>${esc(k)}</span>`).join("")}</div>` : "";
-  return wrap(`<div class="bx-h">${back}<h1>Orders</h1><div class="bx-day"><button type="button" data-bday="-1" aria-label="The day before">‹</button><b>${esc(boothDayLabel(B.day))}</b><button type="button" data-bday="1" aria-label="The day after" ${B.day>=today?"disabled":""}>›</button></div><p class="bx-h__r">${esc(user||"")}</p></div>
-    <div class="bx-stats"><div><small>Sales</small><b>${dl.length}</b></div><div><small>Total</small><b>SAR ${sar(dsum)}</b></div>${[...dby].map(([k,v])=>`<div><small>${esc(k)}</small><b>${sar(v)}</b></div>`).join("")}</div>
-    ${pend? `<p class="bx-warn">${pend} sale${pend>1?"s are":" is"} waiting for the internet. Keep this page open: ${pend>1?"they save":"it saves"} by itself when the connection is back.</p>`:""}
-    ${tally("Slices sold", T.flavours)}${tally("Dips with the slices", T.dips)}${tally("Extra dips", T.extras)}
-    <h3 class="bx-lab">Sales</h3>
-    ${ds.length? `<div class="bx-sales">${ds.slice(0,200).map(o=>`<button type="button" class="bx-sale${o.voided || o.gone?" is-void":""}" data-bview="${esc(o.id)}" aria-label="Open receipt ${esc(o.receiptNo)}"><b>${esc(o.receiptNo)}</b><span>${esc(o.time||"")}</span><span class="bx-sale__i">${esc(o.items.map(i=>(N(i.qty)>1?i.qty+"× ":"")+i.label+sliceNote(i)).join(", "))}</span><span>${esc(payLabel(o.account||""))}</span><b>${o.gone?"deleted":o.voided?"cancelled":sar(o.total)}</b></button>`).join("")}</div><p class="bx-note">Tap a sale to review it, show its receipt code again, change it or delete it.</p>` : `<div class="bx-empty">No sales ${B.day===today? "yet today" : "on this day"}.</div>`}`); },
+  const today = boothDay(); if (!B.day || B.day>today) B.day = today; const ds = B.day===today ? sales : boothSales(B.day), dl = ds.filter(o=>!o.voided && !o.gone), dsum = dl.reduce((a,o)=>a+o.total,0), dby = new Map(); dl.forEach(o=>{ const k = bPay(o.account||"Other"); dby.set(k, (dby.get(k)||0)+o.total); });
+  const T = boothTally(dl), tally = (h, m) => m.length? `<h3 class="bx-lab">${h}</h3><div class="bx-tally">${m.map(([k,v])=>`<span><b>${v}</b>${esc(bn(k))}</span>`).join("")}</div>` : "";
+  return wrap(`<div class="bx-h">${back}<h1>${bt("Orders")}</h1><div class="bx-day"><button type="button" data-bday="-1" aria-label="${bt("The day before")}">${AR()? "›" : "‹"}</button><b>${esc(boothDayLabel(B.day))}</b><button type="button" data-bday="1" aria-label="${bt("The day after")}" ${B.day>=today?"disabled":""}>${AR()? "‹" : "›"}</button></div><p class="bx-h__r">${esc(user||"")}</p></div>
+    <div class="bx-stats"><div><small>${bt("Sales")}</small><b>${dl.length}</b></div><div><small>${bt("Total")}</small><b>${bMoney(dsum)}</b></div>${[...dby].map(([k,v])=>`<div><small>${esc(k)}</small><b>${sar(v)}</b></div>`).join("")}</div>
+    ${pend? `<p class="bx-warn">${AR()? "مبيعات بانتظار الإنترنت: "+pend+". أبقِ هذه الصفحة مفتوحة، وستُحفظ تلقائياً عند عودة الاتصال." : pend+" sale"+(pend>1?"s are":" is")+" waiting for the internet. Keep this page open: "+(pend>1?"they save":"it saves")+" by itself when the connection is back."}</p>`:""}
+    ${tally(bt("Slices sold"), T.flavours)}${tally(bt("Dips with the slices"), T.dips)}${tally(bt("Extra dips"), T.extras)}
+    <h3 class="bx-lab">${bt("Sales")}</h3>
+    ${ds.length? `<div class="bx-sales">${ds.slice(0,200).map(o=>`<button type="button" class="bx-sale${o.voided || o.gone?" is-void":""}" data-bview="${esc(o.id)}" aria-label="${bt("Open receipt")} ${esc(o.receiptNo)}"><b>${bno(o.receiptNo)}</b><span>${esc(o.time||"")}</span><span class="bx-sale__i">${esc(o.items.map(i=>(N(i.qty)>1?i.qty+"× ":"")+bn(i.label)+bNote(i)).join(", "))}</span><span>${esc(bPay(o.account||""))}</span><b>${o.gone?bt("deleted"):o.voided?bt("cancelled"):sar(o.total)}</b></button>`).join("")}</div><p class="bx-note">${bt("Tap a sale to review it, show its receipt code again, change it or delete it.")}</p>` : `<div class="bx-empty">${bt(B.day===today? "No sales yet today." : "No sales on this day.")}</div>`}`); },
 dash(){ const D=C.dash, X=C.dx, t=D.tot, b=C.bs(D.to+"-31"); const losing = C.menuList.filter(m=>m.status==="loses").length, below = C.menuList.filter(m=>m.status==="below").length;
   const be = (()=>{ const cm = t.rev? t.conPct : (C.menuList.length? C.menuList.reduce((a,m)=>a+(m.margin||0),0)/C.menuList.length:0); const fixed = t.opxT/t.monthsActive; return cm>0? fixed/cm : null; })();
   const top = (()=>{ const c={}; C.orders.filter(o=>o.m>=D.from && o.m<=D.to).forEach(o=>o.items.forEach(i=>{ if(!i.custom) c[i.item]=(c[i.item]||0)+(N(i.qty)||1); })); const e = Object.entries(c).sort((a,b)=>b[1]-a[1])[0]; return e? {name:e[0], units:e[1]} : null; })();
@@ -824,6 +824,7 @@ settings(){ const s=S.settings; return `<h2 style="font-size:22px">Settings</h2>
       return `<h3 style="margin:14px 0 4px">${esc(sl.name)}: what the cashier chooses</h3><p class="note" style="margin-top:0">Every sale of slices records its three flavours, its dip and any extra dip, so the Orders tab and the booth's Today screen show what sold. One name per line.</p>
       <div class="form"><label>Price (SAR) <input class="in" type="number" step="any" min="0" data-bsl="price" value="${esc(sl.price)}"></label><label>Extra dip (SAR) <input class="in" type="number" step="any" min="0" data-bsl="extraPrice" value="${esc(sl.extraPrice)}"></label>
       ${ta("flavours","Flavours",sl.flavours)}${ta("dips","Dips that come with the slices",sl.dips)}${ta("extras","Extra dips (the dips above are offered as extras too)",sl.extras)}
+      <label class="wide">Arabic names on the booth's Arabic screen, one per line as <i>English = عربي</i>. A name with no line here shows as the menu writes it.<textarea class="in" data-bar rows="8" dir="auto" style="width:100%;font:inherit">${esc([...boothNamePairs().values()].map(([en,ar])=>en+" = "+ar).join("\n"))}</textarea></label>
       <label class="wide">Not sold at the booth: menu items or whole sections, one per line<textarea class="in" data-bhide rows="${Math.min(Math.max(boothCfg().hide.length+1,3),8)}" style="width:100%;font:inherit">${esc(boothCfg().hide.join("\n"))}</textarea></label></div>`; })()}</div>
   <div class="panel"><h2>Booth staff</h2><p class="note" style="margin-top:0">Cashiers sign in on the booth page, never here. Anyone listed below is <b>kept out of this Tracker</b>: if they sign in here they are sent straight to the booth cashier, so they see no orders, expenses, costs or reports. Each person needs their own sign-in first${window.FOFO_CONFIG && window.FOFO_CONFIG.ALLOW_SIGNUP===false ? " (add them in Supabase → Authentication → Users)" : " (they open the booth page and press Create an account, with the email you list here)"}.</p>
     <div class="tw"><table>${th(["Sign-in email","Name",""])}${(S.staff||[]).map((x,i)=>`<tr>${td(`<input class="in" type="email" data-st="${i}:email" value="${esc(x.email||"")}" placeholder="name@example.com" aria-label="Staff sign-in email">`)}${td(`<input class="in" data-st="${i}:name" value="${esc(x.name||"")}" aria-label="Staff name">`)}${td(`<button class="x" data-rm-staff="${i}" title="Remove">✕</button>`)}</tr>`).join("") || `<tr><td colspan="3" class="empty">Nobody yet. Every sign-in can open the full Tracker.</td></tr>`}</table></div>
@@ -855,6 +856,7 @@ function bind(){
   v.addEventListener("click", onClick);
   if (S.tab==="cashier") bindCashier();
   if (S.tab==="booth") bindBooth();
+  v.querySelectorAll("[data-bar]").forEach(el => el.addEventListener("change", () => { S.settings.booth = {...(S.settings.booth||{}), ar: el.value.split("\n").map(x=>x.trim()).filter(x=>x.indexOf("=")>0)}; saveConfig("settings"); render(); }));
   v.querySelectorAll("[data-bhide]").forEach(el => el.addEventListener("change", () => { S.settings.booth = {...(S.settings.booth||{}), hide: el.value.split("\n").map(x=>x.trim()).filter(Boolean)}; saveConfig("settings"); render(); }));
   v.querySelectorAll("[data-bsl]").forEach(el => el.addEventListener("change", () => { const k = el.dataset.bsl, sl = {...boothCfg().slices}; sl[k] = /price/i.test(k) ? N(el.value) : el.value.split("\n").map(x=>x.trim()).filter(Boolean); S.settings.booth = {...(S.settings.booth||{}), slices: sl}; saveConfig("settings"); render(); }));
   v.querySelectorAll("[data-bi]").forEach(el => el.addEventListener("change", () => { const [i,f] = el.dataset.bi.split(":"); const items = boothCfg().items; if (!items[+i]) return; items[+i][f] = f==="price" ? N(el.value) : el.value.trim(); S.settings.booth = {...(S.settings.booth||{}), items}; saveConfig("settings"); render(); }));
@@ -924,6 +926,57 @@ async function issueOrder(r, numbered){ const {no, next} = nextReceiptNo(); S.se
   rememberCustomItems(row); const ok = await saveRow("orders", row); rememberCustomer(row); return ok===false ? {...row, unsaved:true} : row; }
 
 // ---------------- Booth: the staff cashier (fast sales at a stand; people listed as staff see only this screen) ----------------
+// ---------------- Booth in Arabic: a switch on the till, kept on the device. Saved sales keep the names as the menu writes them. ----------------
+let boothLang = (()=>{ try { return localStorage.getItem("fofo.boothLang")==="ar" ? "ar" : "en"; } catch(e){ return "en"; } })();
+const AR = () => boothLang==="ar";
+const BX_AR = {
+  "Booth":"الكاشير", "Sign out":"خروج", "{0} waiting for internet":"{0} بانتظار الإنترنت", "Saving on this device only":"الحفظ على هذا الجهاز فقط", "Editing":"تعديل",
+  "New order":"طلب جديد", "What would they like?":"ماذا يطلب العميل؟", "Any 3 flavours + 1 dip":"أي 3 نكهات + صوص واحد", "Whole focaccia":"فوكاتشا كاملة", "The full loaf":"الرغيف كاملاً", "From {0}":"من {0}",
+  "Order":"الطلب", "Clear":"مسح", "Cancel edit":"إلغاء التعديل", "Total":"الإجمالي", "Before VAT":"قبل الضريبة", "VAT":"الضريبة", "Cash received":"المبلغ المستلم", "Exact":"بالضبط",
+  "Cash":"نقد", "Card":"بطاقة", "Bank transfer":"تحويل بنكي", "Other":"أخرى", "Other wallet":"محفظة أخرى", "Could not save the sale: ":"تعذّر حفظ البيع: ", "received":"المستلم",
+  "Charge {0}":"تحصيل {0}", "Save changes · {0}":"حفظ التعديلات · {0}", "Saving…":"جارٍ الحفظ…", "View order":"عرض الطلب",
+  "Add something first.":"أضف شيئاً أولاً.", "Choose how the customer paid.":"اختر طريقة الدفع.", "Take the payment, then press Charge.":"استلم المبلغ ثم اضغط «تحصيل».", "Change the order, then save. The receipt keeps its number.":"عدّل الطلب ثم احفظ. يبقى رقم الإيصال كما هو.",
+  "Nothing yet.<br>Tap {0} or Whole focaccia.":"لا شيء بعد.<br>اضغط «{0}» أو «فوكاتشا كاملة».", "Pick 3 slices and a dip,<br>then add them here.":"اختر 3 شرائح وصوصاً،<br>ثم أضفها هنا.", "Tap an item to add it.":"اضغط على الصنف لإضافته.", "Tap an item to add it":"اضغط على الصنف لإضافته", "Nothing in this order.":"لا شيء في هذا الطلب.",
+  "Dip":"الصوص", "extra":"إضافي", "Flavours":"النكهات", "Dip · included":"الصوص · مشمول", "Extra dip":"صوص إضافي", "None":"بدون", "Slice":"الشريحة",
+  "{0} of 3 slices":"{0} من 3 شرائح", "Ready to add":"جاهز للإضافة", "Now choose the dip":"اختر الصوص الآن", "Choose the dip":"اختر الصوص", "Add to order · {0}":"أضف إلى الطلب · {0}",
+  "All":"الكل", "Booth extras":"إضافات", "The menu is empty. The owner adds items in the Tracker.":"القائمة فارغة. يضيف المالك الأصناف من النظام.",
+  "Sale saved · Receipt":"تم حفظ البيع · إيصال", "Changes saved · Receipt":"تم حفظ التعديلات · إيصال", "Receipt":"إيصال", "Open receipt":"فتح الإيصال", "Give change":"أعطِ الباقي",
+  "Saved on this device. It goes into the books by itself when the internet is back, so keep this page open.":"حُفظ على هذا الجهاز. يُرسل إلى الدفاتر تلقائياً عند عودة الإنترنت، فأبقِ هذه الصفحة مفتوحة.",
+  "The customer scans this to get the receipt.":"يمسح العميل هذا الرمز للحصول على الإيصال.", "Customer's WhatsApp number":"رقم واتساب العميل", "Send on WhatsApp":"إرسال عبر واتساب", "Back to the till":"العودة إلى الكاشير", "Show the receipt":"عرض الإيصال",
+  "The code could not be drawn. Send the receipt on WhatsApp instead.":"تعذّر رسم الرمز. أرسل الإيصال عبر واتساب.",
+  "Orders":"الطلبات", "Today":"اليوم", "Yesterday":"أمس", "Sales":"المبيعات", "Slices sold":"الشرائح المباعة", "Dips with the slices":"الصوصات مع الشرائح", "Extra dips":"الصوصات الإضافية",
+  "No sales yet today.":"لا مبيعات اليوم بعد.", "No sales on this day.":"لا مبيعات في هذا اليوم.", "deleted":"محذوف", "cancelled":"ملغى",
+  "Tap a sale to review it, show its receipt code again, change it or delete it.":"اضغط على عملية البيع لمراجعتها أو عرض رمز إيصالها أو تعديلها أو حذفها.",
+  "Deleted":"محذوف", "Cancelled":"ملغى", "Changed":"معدّل", "Paid by":"طريقة الدفع", "Sold":"وقت البيع", "Cashier":"الكاشير",
+  "Show receipt code":"عرض رمز الإيصال", "Edit":"تعديل", "Delete":"حذف", "Restore this sale":"استرجاع هذا البيع", "Yes, delete it":"نعم، احذف", "Keep it":"إبقاء",
+  "Delete receipt {0}, {1}?":"حذف الإيصال {0} بمبلغ {1}؟", " It leaves today's totals and the books. It can be restored from this list later.":" سيُستبعد من إجمالي اليوم ومن الدفاتر، ويمكن استرجاعه لاحقاً من هذه القائمة.",
+  "This sale is deleted: it is left out of the totals and the books. Restoring puts it back as it was.":"هذا البيع محذوف: لا يدخل في الإجمالي ولا في الدفاتر. الاسترجاع يعيده كما كان.",
+  "The owner cancelled this sale with a credit note, so it cannot be changed here.":"ألغى المالك هذا البيع بإشعار دائن، فلا يمكن تعديله هنا.",
+  "This sale was issued with VAT, so it is locked. To correct it, the owner issues a credit note from Orders in the Tracker.":"صدر هذا البيع بضريبة القيمة المضافة، لذا هو مقفل. لتصحيحه يُصدر المالك إشعاراً دائناً من النظام.",
+  "Back to the start":"العودة إلى البداية", "Back to the orders":"العودة إلى الطلبات", "The day before":"اليوم السابق", "The day after":"اليوم التالي", "One less":"أقل بواحد", "One more":"أكثر بواحد", "Remove these slices":"إزالة هذه الشرائح",
+  "How the customer paid":"طريقة دفع العميل", "The dip that comes with the slices":"الصوص المشمول مع الشرائح", "An extra dip":"صوص إضافي", "Show one line":"عرض قسم واحد", "QR code that opens this receipt":"رمز يفتح هذا الإيصال", "Saved":"تم الحفظ",
+  "Add at least one item":"أضف صنفاً واحداً على الأقل", "Choose how the customer paid":"اختر طريقة الدفع", "The cash received is less than the total":"المبلغ المستلم أقل من الإجمالي", "Finish or clear the order on the till first":"أكمل الطلب الحالي أو امسحه أولاً",
+  "All booth sales are saved":"تم حفظ جميع المبيعات", "Enter the customer's WhatsApp number, for example 05xxxxxxxx":"أدخل رقم واتساب العميل، مثال 05xxxxxxxx", "One moment, the receipt is still being prepared":"لحظة، الإيصال قيد التجهيز"
+};
+const bt = (s, ...a) => { let o = AR() && BX_AR[s] != null ? BX_AR[s] : s; a.forEach((v,i)=>{ o = o.split("{"+i+"}").join(v); }); return o; };
+const bno = no => '<bdi dir="ltr">'+esc(no)+'</bdi>';
+const bMoney = v => AR() ? sar(v)+" ر.س" : "SAR "+sar(v);
+const bPrice = v => AR() ? sar(v)+" ر.س" : sar(v)+" SAR";
+const bPay = a => bt(payLabel(a));
+const bPick = n => AR() ? (n===1 ? "اختر شريحة واحدة أخرى" : n===2 ? "اختر شريحتين أخريين" : "اختر "+n+" شرائح") : "Pick "+n+" more slice"+(n>1?"s":"");
+// Arabic names for what the booth sells: these defaults, then the owner's own lines from Settings ("English = عربي").
+const BX_NAMES = ["3 Slices = 3 شرائح","Extra Dip = صوص إضافي",
+  "Mamma's = ماما","Nonna's = نونا","Sorella's = سوريلا","Bambino's = بامبينو","Pantry = الصوصات والإضافات","Gathering Box = بوكس الضيافة","Gathering Basket = سلة الضيافة","Other items = أصناف أخرى",
+  "Mamma's Box = بوكس ماما","Bambino Box = بوكس بامبينو","Mamma's Basket = سلة ماما","Nonna's Basket = سلة نونا",
+  "Himalayan Pink Salt = ملح الهيمالايا الوردي","Himalayan Pink Salt & EVOO = ملح الهيمالايا الوردي وزيت الزيتون","Cherry Tomatoes & Pesto = طماطم كرزية وبيستو","Everything Bagel = توابل إيفريثينغ بيغل","Four Cheese & Chilli Oil = أربعة أجبان وزيت الفلفل الحار","Fofo's Four Cheese & EVOO Chili Oil = أربعة أجبان فوفو وزيت الفلفل الحار",
+  "Kalamata & Sun-Dried Tomatoes = زيتون كالاماتا وطماطم مجففة","Kalamata Olives & SD Tomatoes = زيتون كالاماتا وطماطم مجففة","Kalamata Olives & Sun-Dried Tomatoes = زيتون كالاماتا وطماطم مجففة","Halloumi & Herbs = حلومي وأعشاب","Halloumi with Aromatic Herbs = حلومي بالأعشاب العطرية",
+  "Za'atar = زعتر","Za'atar & EVOO = زعتر وزيت الزيتون","Za'taar & EVOO = زعتر وزيت الزيتون","Jalapeño & Cheddar = هالبينو وشيدر","Jalapeno & Cheddar = هالبينو وشيدر","Sun-dried Tomato, Parmigiano & Rosemary = طماطم مجففة وبارميجيانو وإكليل الجبل","Sun-dried Tomatoes, Parmigiano Reggiano & Rosemary = طماطم مجففة وبارميجيانو ريجيانو وإكليل الجبل",
+  "Parmigiano Reggiano = بارميجيانو ريجيانو","Italian Herbs = أعشاب إيطالية","Italian Herbs & EVOO = أعشاب إيطالية وزيت الزيتون","Cinnamon & Vanilla Glaze = قرفة وغلاسيه الفانيلا","Dark Chocolate & Citrus = شوكولاتة داكنة وحمضيات","Dark Chocolate & Citrus Zest = شوكولاتة داكنة وقشر الحمضيات","Double Chocolate Crumble = كرامبل الشوكولاتة المضاعفة","Triple Berry Brie = توت ثلاثي وجبن بري","Triple Berry Brie Cheese = توت ثلاثي وجبن بري",
+  "EVOO & Balsamic = زيت زيتون وبلسمك","EVOO with Balsamic Vinegar = زيت زيتون مع خل البلسمك","Whipped Feta = فيتا مخفوقة","Whipped Feta Cheese = جبن فيتا مخفوق","MaMa's Marinara = مارينارا ماما","Hot Honey = عسل حار","Sweet Labnah = لبنة حلوة","Caprese Salad = سلطة كابريزي","Maple Whipped Butter = زبدة مخفوقة بالقيقب","Chopped Sun-dried Tomatoes & Kalamata Olives = طماطم مجففة وزيتون كالاماتا مفروم"];
+const boothNamePairs = () => { const m = new Map(), add = l => { const k = String(l||"").indexOf("="); if (k<1) return; const en = l.slice(0,k).trim(), ar = l.slice(k+1).trim(); if (en && ar) m.set(normName(en), [en, ar]); }; BX_NAMES.forEach(add); const own = ((S.settings||{}).booth||{}).ar; (Array.isArray(own) ? own : []).forEach(add); return m; };
+let bxNames = null, bxNamesOf = null;
+const bn = name => { if (!AR()) return name; const own = ((S.settings||{}).booth||{}).ar; if (!bxNames || bxNamesOf!==own){ bxNames = boothNamePairs(); bxNamesOf = own; } const hit = bxNames.get(normName(name)); return hit ? hit[1] : name; };
+const bNote = i => Array.isArray(i.slices) && i.slices.length ? " ("+i.slices.map(bn).join(" · ")+(i.dip? "; "+bt("Dip")+": "+bn(i.dip) : "")+")" : (i.extra && i.dip ? " ("+bn(i.dip)+")" : "");
 const BOOTH_EXTRA = "Extra Dip";
 // The 3 Slices builder: what the cashier may choose. The owner edits all of it in Settings.
 const BOOTH_SLICES = {name:"3 Slices", price:35, extraPrice:5,
@@ -955,17 +1008,17 @@ const bxCrop = name => { const src = bxPhoto(name); return src ? `<span class="b
 const BOOTH_PAY = {"Cash on hand":"Cash","Payment links / card":"Card","Bank account":"Bank transfer"};
 const payLabel = a => BOOTH_PAY[a] || PAY_LABEL[a] || a;
 const isCashAcct = a => /cash|نقد|كاش/i.test(String(a||""));
-const boothChangeText = (cash, total) => { const c = N(cash); if (!c) return ""; return c+0.004 < total ? "SAR "+f2(total-c)+" still to pay" : "Change SAR "+f2(c-total); };
+const boothChangeText = (cash, total) => { const c = N(cash); if (!c) return ""; const due = c+0.004 < total; if (AR()) return (due ? "المتبقي " : "الباقي ")+f2(due ? total-c : c-total)+" ر.س"; return due ? "SAR "+f2(total-c)+" still to pay" : "Change SAR "+f2(c-total); };
 /** Today's numbered booth sales, newest first; a sale reversed by a credit note is marked cancelled and left out of the totals. */
 function boothSales(day){ const t = day || boothDay(); const voided = new Set(S.orders.filter(o=>o.creditOf).map(o=>o.creditOf)), mine = o => o.source==="booth" && o.date===t && o.receiptNo && !o.creditOf;
   return [...C.orders.filter(mine).map(o=>({...o, voided: voided.has(o.id)})), ...S.orders.filter(o=>o.deleted && mine(o)).map(o=>({...C.enrich(o), gone:true}))].sort((a,b)=> a.receiptNo < b.receiptNo ? 1 : -1); }
-const boothDayLabel = d => { const t = boothDay(); if (d===t) return "Today"; if (d===boothShift(t,-1)) return "Yesterday"; return new Date(d+"T12:00:00").toLocaleDateString("en-GB", {weekday:"short", day:"numeric", month:"short"}); };
+const boothDayLabel = d => { const t = boothDay(); if (d===t) return bt("Today"); if (d===boothShift(t,-1)) return bt("Yesterday"); return new Date(d+"T12:00:00").toLocaleDateString(AR()? "ar-SA-u-ca-gregory-nu-latn" : "en-GB", {weekday:"short", day:"numeric", month:"short"}); };
 const boothShift = (d, n) => { const x = new Date(d+"T12:00:00"); x.setDate(x.getDate()+n); const p = v => String(v).padStart(2,"0"); return x.getFullYear()+"-"+p(x.getMonth()+1)+"-"+p(x.getDate()); };
-const boothStamp = x => x && x.at ? (x.by ? x.by+" · " : "")+new Date(x.at).toLocaleString("en-GB", {day:"numeric", month:"short", hour:"2-digit", minute:"2-digit"}) : "";
+const boothStamp = x => x && x.at ? (x.by ? x.by+" · " : "")+new Date(x.at).toLocaleString(AR()? "ar-SA-u-ca-gregory-nu-latn" : "en-GB", {day:"numeric", month:"short", hour:"2-digit", minute:"2-digit"}) : "";
 /** Saves a changed booth sale; with no internet it waits in the queue like a new sale. */
 async function boothSave(row){ const ok = await saveRow("orders", row); if (ok===false) boothQueueSet([...boothQueue().filter(r=>r.id!==row.id), {...row}]); return ok!==false; }
 /** Puts a saved sale back on the till to be changed: its lines, its payment. Saving keeps the same receipt number. */
-function boothEdit(id){ const B = boothUI(), raw = S.orders.find(o=>o.id===id); if (!raw) return; if (B.items.length){ toast("Finish or clear the order on the till first", true); return; }
+function boothEdit(id){ const B = boothUI(), raw = S.orders.find(o=>o.id===id); if (!raw) return; if (B.items.length){ toast(bt("Finish or clear the order on the till first"), true); return; }
   const items = []; (raw.items||[]).forEach(i => { const last = items[items.length-1];
     if (Array.isArray(i.slices) && i.slices.length) items.push({kind:"slices", slices:[...i.slices], dip:i.dip||"", extra:"", price:N(i.price)});
     else if (i.extra && i.dip && last && last.kind==="slices" && !last.extra){ last.extra = i.dip; last.extraPrice = N(i.price); }
@@ -983,14 +1036,14 @@ function boothMergePending(){ boothQueue().forEach(r=>{ if (!r || !r.id) return;
 let boothFlushing = false;
 async function boothFlush(){ if (!db || boothFlushing) return; const q = boothQueue(); if (!q.length) return; boothFlushing = true; const sent = [];
   for (const r of q){ const body = {...r}; delete body.id; try { await db.collection("orders").doc(r.id).set(JSON.parse(JSON.stringify(body))); sent.push(r.id); } catch(e){} }
-  if (sent.length){ boothQueueSet(boothQueue().filter(r=>!sent.includes(r.id))); if (!boothQueue().length) toast("All booth sales are saved"); renderSoon(); }
+  if (sent.length){ boothQueueSet(boothQueue().filter(r=>!sent.includes(r.id))); if (!boothQueue().length) toast(bt("All booth sales are saved")); renderSoon(); }
   boothFlushing = false; }
 setInterval(boothFlush, 20000); window.addEventListener("online", boothFlush);
 if (BOOTH) new MutationObserver(() => document.body.classList.toggle("bx-on", !!document.querySelector("#view > .bx"))).observe(document.getElementById("view"), {childList:true});
 async function boothCharge(){ const B = boothUI(), cfg = boothCfg(); if (B.busy) return;
-  if (!B.items.length){ toast("Add at least one item", true); return; } if (!B.account){ toast("Choose how the customer paid", true); return; }
+  if (!B.items.length){ toast(bt("Add at least one item"), true); return; } if (!B.account){ toast(bt("Choose how the customer paid"), true); return; }
   const total = receiptOf(C.enrich(boothDraft(B))).total, cashIn = isCashAcct(B.account) ? N(B.cash) : 0;
-  if (cashIn && cashIn+0.004 < total){ toast("The cash received is less than the total", true); return; }
+  if (cashIn && cashIn+0.004 < total){ toast(bt("The cash received is less than the total"), true); return; }
   B.busy = true; render(); const now = new Date(), time = String(now.getHours()).padStart(2,"0")+":"+String(now.getMinutes()).padStart(2,"0");
   try { if (B.edit){ const raw = S.orders.find(o=>o.id===B.edit.id); if (!raw) throw new Error("that sale is no longer there");
       const row = {...raw, items:boothLines(B), account:B.account, edited:{by:user||"", at:now.toISOString()}}; await boothSave(row);
@@ -998,7 +1051,7 @@ async function boothCharge(){ const B = boothUI(), cfg = boothCfg(); if (B.busy)
     const row = await issueOrder({date:boothDay(), time, occasion:cfg.name, customer:"", phone:"", items:boothLines(B), delivery:false, account:B.account, notes:"", status:"Paid", source:"booth", by:user||""});
     if (row.unsaved){ const keep = {...row}; delete keep.unsaved; boothQueueSet([...boothQueue().filter(r=>r.id!==keep.id), keep]); }
     B.done = {id:row.id, cash:cashIn}; B.items = []; B.account = ""; B.cash = ""; B.screen = "start"; B.enter = true;
-  } catch(e){ toast("Could not save the sale: "+(e.message||e), true); }
+  } catch(e){ toast(bt("Could not save the sale: ")+(e.message||e), true); }
   B.busy = false; render(); window.scrollTo(0,0); }
 /** Runs after the Booth screen is drawn: the receipt and the code the customer scans. */
 async function boothAfter(){ const B = boothUI(); if (!B.done) return; const o = C.orders.find(x=>x.id===B.done.id); if (!o) return; const R = receiptOf(o);
@@ -1006,13 +1059,14 @@ async function boothAfter(){ const B = boothUI(); if (!B.done) return; const o =
   let link = ""; try { link = await customerLink(R); } catch(e){}
   if (S.booth.done !== B.done) return; B.done.link = link; B.done.no = R.no; B.done.total = R.total;
   const img = $("#boothQr"), url = link ? boothQr(link, 920) : null;
-  if (img && url) img.src = url; else if (img){ img.hidden = true; const n = $("#boothQrNote"); if (n) n.textContent = "The code could not be drawn. Send the receipt on WhatsApp instead."; } }
+  if (img && url) img.src = url; else if (img){ img.hidden = true; const n = $("#boothQrNote"); if (n) n.textContent = bt("The code could not be drawn. Send the receipt on WhatsApp instead."); } }
 /** The receipt link as a QR code for a screen: the lowest correction level keeps the squares large enough for a phone camera. */
 function boothQr(text, size){ const host = $("#qrhost"); host.innerHTML = ""; if (!window.QRCode) return null; try { new window.QRCode(host, {text, width:size, height:size, correctLevel: window.QRCode.CorrectLevel.L}); const cv = host.querySelector("canvas"); return cv ? cv.toDataURL("image/png") : null; } catch(e){ return null; } }
 const waNumber = v => { let d = String(v||"").replace(/[^\d]/g,"").replace(/^00/,""); if (/^05\d{8}$/.test(d)) d = "966"+d.slice(1); else if (/^5\d{8}$/.test(d)) d = "966"+d; return /^\d{9,15}$/.test(d) ? d : ""; };
 function bindBooth(){ const B = boothUI(), cfg = boothCfg(), SL = cfg.slices; const root = $("#view .bx"); if (!root) return;
   const go = s => { B.screen = s; B.enter = true; render(); window.scrollTo(0,0); }, draw = k => { B.pop = k||""; render(); };
-  root.addEventListener("click", e => { const t = e.target.closest("[data-btoday],[data-bday],[data-bview],[data-bedit],[data-bdel],[data-bdelyes],[data-bdelno],[data-brestore],[data-bgo],[data-bout],[data-bfl],[data-bslot],[data-bdip],[data-bextra],[data-brm],[data-prange],[data-padd],[data-bspec],[data-bplus],[data-bminus],[data-bpay],[data-bcash],[data-bopen]"); if (!t || t.disabled) return; const d = t.dataset;
+  root.addEventListener("click", e => { const t = e.target.closest("[data-blang],[data-btoday],[data-bday],[data-bview],[data-bedit],[data-bdel],[data-bdelyes],[data-bdelno],[data-brestore],[data-bgo],[data-bout],[data-bfl],[data-bslot],[data-bdip],[data-bextra],[data-brm],[data-prange],[data-padd],[data-bspec],[data-bplus],[data-bminus],[data-bpay],[data-bcash],[data-bopen]"); if (!t || t.disabled) return; const d = t.dataset;
+    if (d.blang!=null){ boothLang = AR() ? "en" : "ar"; try { localStorage.setItem("fofo.boothLang", boothLang); } catch(e){} return draw(); }
     if (d.btoday!=null){ B.day = boothDay(); return go("today"); }
     if (d.bday!=null){ B.day = boothShift(B.day||boothDay(), +d.bday); return draw(); }
     if (d.bview){ B.view = d.bview; B.confirm = ""; return go("sale"); }
@@ -1041,8 +1095,8 @@ function bindBooth(){ const B = boothUI(), cfg = boothCfg(), SL = cfg.slices; co
   $("#boothEditCancel")?.addEventListener("click", () => { const id = B.edit && B.edit.id; B.items = []; B.account = ""; B.cash = ""; B.edit = null; B.view = id; go(id ? "sale" : "start"); });
   $("#boothClear")?.addEventListener("click", () => { B.items = []; B.account = ""; B.cash = ""; draw(); });
   $("#boothNew")?.addEventListener("click", () => { B.done = null; go("start"); });
-  $("#boothWa")?.addEventListener("click", () => { const n = waNumber($("#boothPhone").value); if (!n){ toast("Enter the customer's WhatsApp number, for example 05xxxxxxxx", true); return; }
-    const D = B.done; if (!D || !D.link){ toast("One moment, the receipt is still being prepared", true); return; }
+  $("#boothWa")?.addEventListener("click", () => { const n = waNumber($("#boothPhone").value); if (!n){ toast(bt("Enter the customer's WhatsApp number, for example 05xxxxxxxx"), true); return; }
+    const D = B.done; if (!D || !D.link){ toast(bt("One moment, the receipt is still being prepared"), true); return; }
     window.open("https://wa.me/"+n+"?text="+encodeURIComponent(["Thank you for visiting FoFocaccia 🫓", `Receipt ${D.no}: ${f2(D.total)} SAR`, `Your receipt: ${D.link}`].join("\n")), "_blank", "noopener"); });
   B.enter = false; B.pop = ""; }
 
