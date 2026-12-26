@@ -125,7 +125,11 @@ The booth cashier is a page of its own, `booth.html`, next to the Tracker (if th
 
 **3 Slices** records what was sold: the cashier taps the three flavours, the dip that comes with them and, if the customer wants one, an extra dip. The saved order keeps them on its lines (`slices`, `dip`, and a separate *Extra Dip* line that names the dip), so the Tracker's Orders tab and the booth's Today screen show which flavours and dips sold. **Whole focaccia** is the Tracker's menu with pictures: tap an item to add it.
 
-After a sale the screen shows a QR code that opens the customer's receipt on their phone, and a box to send the same receipt link on WhatsApp. **Today** (top of every screen) lists the day's booth sales with totals by payment method for counting the till, and counts of the slices, dips and extra dips sold; tap a sale to show its code again. The booth page cannot edit or cancel a saved sale: the owner issues a credit note from Orders in the Tracker as usual.
+After a sale the screen shows a QR code that opens the customer's receipt on their phone, and a box to send the same receipt link on WhatsApp. **Orders** (top of every screen) lists the booth sales of a day, today first with arrows to earlier days, with totals by payment method for counting the till and counts of the slices, dips and extra dips sold. Tap a sale to review it. From there anyone signed in at the booth, staff or owner, can show its receipt code again, **edit** it or **delete** it.
+
+- *Edit* puts the sale back on the till: change the lines or the way it was paid, then **Save changes**. The receipt keeps its number, date and time; the row records who changed it and when (`edited`).
+- *Delete* asks first. The row is not removed: it is marked with who deleted it and when (`deleted`), drops out of every total and report in the Tracker, and stays in the booth's list as deleted, where **Restore** brings it back. Its receipt number is never reused. The Tracker's Orders tab says how many booth sales are deleted.
+- A sale issued with VAT is locked at the booth, as an issued tax invoice must be: the owner corrects it with a credit note from Orders in the Tracker. A sale the owner already cancelled with a credit note cannot be changed either.
 
 If the internet drops, the sale is kept on that device, the screen says so, and it is sent again by itself until it is saved. Keep the page open on that device until the notice clears.
 

@@ -303,6 +303,25 @@ body.bx-on main{padding:0;max-width:none}
 .bx-sale>b:last-child{text-align:right;font-variant-numeric:tabular-nums}
 .bx-sale__i{color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bx-sale.is-void{opacity:.55}
+.bx-day{display:flex;align-items:center;gap:4px;height:44px;padding:0 4px;border-radius:14px;background:var(--card);border:1px solid var(--rule)}
+.bx-day b{min-width:96px;text-align:center;font-size:14px;font-weight:600}
+.bx-day button{width:36px;height:36px;border:0;border-radius:10px;background:transparent;font-size:22px;line-height:1}
+.bx-day button:disabled{opacity:.3}
+.bx-tag{display:inline-flex;align-items:center;height:28px;padding:0 10px;border-radius:999px;background:var(--tan);font-size:12px;font-weight:700}
+.bx-tag--off{background:var(--ink);color:var(--cream)}
+.bx-card{background:var(--card);border-radius:22px;box-shadow:var(--sh);padding:18px 20px;display:flex;flex-direction:column;gap:12px;max-width:720px}
+.bx-dl{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.bx-dl div{display:flex;flex-direction:column;gap:1px;min-width:0}
+.bx-dl b{font-size:15px;font-weight:700}.bx-dl small{font-size:13px;color:var(--muted)}
+.bx-meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px 16px;margin:0;border-top:1px solid var(--rule);padding-top:12px}
+.bx-meta dt{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.bx-meta dd{margin:2px 0 0;font-size:14px;font-weight:500;overflow-wrap:anywhere}
+.bx-acts{display:flex;flex-wrap:wrap;gap:10px;max-width:720px}
+.bx-btn{flex:1;min-width:150px;min-height:56px;padding:0 18px;border-radius:16px;border:1px solid var(--rule);background:var(--card);font-size:15px;font-weight:600}
+.bx-btn--main{background:var(--olive);border-color:var(--olive);color:var(--cream) !important}
+.bx-btn--danger{background:var(--card);border-color:#c3341a;color:#a52b14 !important}
+.bx-confirm{display:flex;flex-direction:column;gap:12px;max-width:720px;padding:16px}
+.bx-confirm .bx-btn--danger{background:#c3341a;color:#fff !important}
 .bx-bar{display:none}
 body.bx-on .toast{border:0;border-radius:14px;box-shadow:0 8px 24px rgba(38,35,31,.25);font-family:var(--body);font-weight:600;text-transform:none;letter-spacing:0;padding:12px 18px}
 /* motion: the screens slide in, a choice pops, the ready button glows, the tick draws itself */
