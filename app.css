@@ -329,6 +329,11 @@ body.bx-on .toast{border:0;border-radius:14px;box-shadow:0 8px 24px rgba(38,35,3
 /* to prepare: tickets for the person cutting, read from a step away, each ticked when the customer has the order */
 .bx-top__prep.is-on{background:var(--gold);color:var(--ink) !important}.bx-top__prep b{display:inline-block;min-width:22px;margin-inline-start:4px;padding:2px 6px;border-radius:999px;background:var(--ink);color:var(--cream);font-size:12px;text-align:center}
 .bx-top__prep + .bx-top__today{margin-inline-start:0}
+.bx-shut{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:10px 14px;border-radius:16px;background:var(--ink);color:var(--cream)}.bx-shut b{font-size:15px}.bx-shut .bx-btn{flex:none;min-height:42px;min-width:0;color:var(--ink) !important}
+.bx-choice:disabled{opacity:.45;filter:grayscale(.4)}.bx-choice:disabled .bx-art{animation:none}
+.bx-cl{max-width:560px}.bx-cl__r{display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:44px;font-size:15px}.bx-cl__r span:first-child{color:var(--muted);font-weight:600}.bx-cl__r b{font-size:17px}
+.bx-cl__r .bx-in{flex:none;width:150px;font-size:18px;font-weight:700;text-align:end}.bx-cl__r--sum{border-top:1px solid var(--rule);padding-top:8px}.bx-cl__r--sum b{font-family:var(--d);font-weight:900;font-size:24px}
+.bx-cl__go{max-width:560px}.bx-cl__m{max-width:560px}
 .bx-bell{display:inline-flex;align-items:center;gap:8px;min-height:44px;margin-inline-start:auto;padding:0 14px;border-radius:999px;border:1px solid var(--rule);background:var(--card);font-size:14px;font-weight:700;color:var(--muted) !important;white-space:nowrap}
 .bx-bell.is-on{background:var(--olive);border-color:var(--olive);color:var(--cream) !important}
 .bx-bellbar{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:64px;padding:10px 18px;border:0;border-radius:18px;background:var(--gold);font-size:17px;font-weight:700;color:var(--ink) !important;text-align:center;animation:bx-glow 1.8s ease-in-out infinite}
