@@ -559,7 +559,7 @@ booth(){ const B = boothUI(), cfg = boothCfg(), SL = cfg.slices; B.items = (B.it
   const bar = count ? `<a class="bx-bar" href="#bxOrder"><span>${count} item${count>1?"s":""}</span><span>SAR ${sar(R.total)} · View order</span></a>` : "";
   const wrap = main => `<div class="bx${enter}"><div class="bx-main">${top}${main}</div>${side}${bar}</div>`;
   // ---- 1 · start: two choices
-  if (B.screen==="start"){ const loaves = C.menuList.filter(m=>m.group==="Focaccia" && N(m.price)>0).map(m=>N(m.price)), from = loaves.length ? Math.min(...loaves) : 0;
+  if (B.screen==="start"){ const loaves = boothGroups().flatMap(g=>g.items).filter(m=>m.group==="Focaccia" && N(m.price)>0).map(m=>N(m.price)), from = loaves.length ? Math.min(...loaves) : 0;
     const sl = (f,c) => `<span class="bx-art__s bx-art__s--${c}">${bxCrop(f)}</span>`;
     return wrap(`<div class="bx-h"><h1>New order</h1><p>What would they like?</p></div>
     <div class="bx-choices">
@@ -582,7 +582,7 @@ booth(){ const B = boothUI(), cfg = boothCfg(), SL = cfg.slices; B.items = (B.it
     <button type="button" class="bx-big bx-add${ready? " bx-big--on bx-glow":""}" id="bxAdd" ${ready && !dis?"":"disabled"}>${ready ? "Add to order · "+sar(price)+" SAR" : left ? "Pick "+left+" more slice"+(left>1?"s":"") : "Choose the dip"}</button>`); }
   // ---- 3 · whole focaccia: the menu, tap to add
   if (B.screen==="whole"){ const hide = new Set([...cfg.items.map(x=>normName(x.name)), normName(SL.name), normName(BOOTH_EXTRA)]);
-    const groups = posGroups().map(g=>({...g, items:g.items.filter(m=>!hide.has(normName(m.name)))})).filter(g=>g.items.length), more = cfg.items.filter(x=>normName(x.name)!==normName(SL.name));
+    const groups = boothGroups().map(g=>({...g, items:g.items.filter(m=>!hide.has(normName(m.name)))})).filter(g=>g.items.length), more = cfg.items.filter(x=>normName(x.name)!==normName(SL.name));
     const qtyOf = name => B.items.filter(x=>!x.kind && !x.custom && x.item===name).reduce((a,x)=>a+(N(x.qty)||1),0), qtyOfS = name => B.items.filter(x=>x.custom && x.name===name).reduce((a,x)=>a+(N(x.qty)||1),0);
     const chips = [["","All"], ...groups.map(g=>[g.key, g.label]), ...(more.length? [["~booth","Booth extras"]] : [])]; if (!chips.some(([k])=>k===B.range)) B.range = "";
     const tile = (name, price, q, attr, i) => `<button type="button" class="bx-loaf${q?" is-on":""}" ${attr} style="animation-delay:${Math.min(i,12)*35}ms" ${dis?"disabled":""} aria-label="Add ${esc(name)}, ${sar(price)} SAR${q? ", "+q+" in this order":""}"><span class="bx-loaf__art">${bxPhoto(name)? `<img src="${bxPhoto(name)}" alt="" loading="lazy" decoding="async">` : `<img class="bx-loaf__mark" src="assets/img/menu/mark-ink.png" alt="">`}</span>${q?`<span class="bx-badge${pop("loaf:"+name)}">${q}</span>`:""}<b>${esc(name)}</b><span class="bx-loaf__p">${sar(price)} SAR</span></button>`;
@@ -807,7 +807,8 @@ settings(){ const s=S.settings; return `<h2 style="font-size:22px">Settings</h2>
     ${(()=>{ const sl = boothCfg().slices, ta = (k,l,v) => `<label class="wide">${l}<textarea class="in" data-bsl="${k}" rows="${Math.min(Math.max(v.length,3),8)}" style="width:100%;font:inherit">${esc(v.join("\n"))}</textarea></label>`;
       return `<h3 style="margin:14px 0 4px">${esc(sl.name)}: what the cashier chooses</h3><p class="note" style="margin-top:0">Every sale of slices records its three flavours, its dip and any extra dip, so the Orders tab and the booth's Today screen show what sold. One name per line.</p>
       <div class="form"><label>Price (SAR) <input class="in" type="number" step="any" min="0" data-bsl="price" value="${esc(sl.price)}"></label><label>Extra dip (SAR) <input class="in" type="number" step="any" min="0" data-bsl="extraPrice" value="${esc(sl.extraPrice)}"></label>
-      ${ta("flavours","Flavours",sl.flavours)}${ta("dips","Dips that come with the slices",sl.dips)}${ta("extras","Extra dips (the dips above are offered as extras too)",sl.extras)}</div>`; })()}</div>
+      ${ta("flavours","Flavours",sl.flavours)}${ta("dips","Dips that come with the slices",sl.dips)}${ta("extras","Extra dips (the dips above are offered as extras too)",sl.extras)}
+      <label class="wide">Not sold at the booth: menu items or whole sections, one per line<textarea class="in" data-bhide rows="${Math.min(Math.max(boothCfg().hide.length+1,3),8)}" style="width:100%;font:inherit">${esc(boothCfg().hide.join("\n"))}</textarea></label></div>`; })()}</div>
   <div class="panel"><h2>Booth staff</h2><p class="note" style="margin-top:0">Cashiers sign in on the booth page, never here. Anyone listed below is <b>kept out of this Tracker</b>: if they sign in here they are sent straight to the booth cashier, so they see no orders, expenses, costs or reports. Each person needs their own sign-in first${window.FOFO_CONFIG && window.FOFO_CONFIG.ALLOW_SIGNUP===false ? " (add them in Supabase → Authentication → Users)" : " (they open the booth page and press Create an account, with the email you list here)"}.</p>
     <div class="tw"><table>${th(["Sign-in email","Name",""])}${(S.staff||[]).map((x,i)=>`<tr>${td(`<input class="in" type="email" data-st="${i}:email" value="${esc(x.email||"")}" placeholder="name@example.com" aria-label="Staff sign-in email">`)}${td(`<input class="in" data-st="${i}:name" value="${esc(x.name||"")}" aria-label="Staff name">`)}${td(`<button class="x" data-rm-staff="${i}" title="Remove">✕</button>`)}</tr>`).join("") || `<tr><td colspan="3" class="empty">Nobody yet. Every sign-in can open the full Tracker.</td></tr>`}</table></div>
     <p class="note"><button class="btn sec" data-act="addStaff">+ Add a cashier</button> · This is a screen lock, not yet a database lock: list only people you trust with a till.</p></div></div>
@@ -838,6 +839,7 @@ function bind(){
   v.addEventListener("click", onClick);
   if (S.tab==="cashier") bindCashier();
   if (S.tab==="booth") bindBooth();
+  v.querySelectorAll("[data-bhide]").forEach(el => el.addEventListener("change", () => { S.settings.booth = {...(S.settings.booth||{}), hide: el.value.split("\n").map(x=>x.trim()).filter(Boolean)}; saveConfig("settings"); render(); }));
   v.querySelectorAll("[data-bsl]").forEach(el => el.addEventListener("change", () => { const k = el.dataset.bsl, sl = {...boothCfg().slices}; sl[k] = /price/i.test(k) ? N(el.value) : el.value.split("\n").map(x=>x.trim()).filter(Boolean); S.settings.booth = {...(S.settings.booth||{}), slices: sl}; saveConfig("settings"); render(); }));
   v.querySelectorAll("[data-bi]").forEach(el => el.addEventListener("change", () => { const [i,f] = el.dataset.bi.split(":"); const items = boothCfg().items; if (!items[+i]) return; items[+i][f] = f==="price" ? N(el.value) : el.value.trim(); S.settings.booth = {...(S.settings.booth||{}), items}; saveConfig("settings"); render(); }));
   v.querySelectorAll("[data-st]").forEach(el => el.addEventListener("change", () => { const [i,f] = el.dataset.st.split(":"); const row = S.staff[+i]; if (!row) return; let val = el.value.trim();
@@ -911,11 +913,13 @@ const BOOTH_EXTRA = "Extra Dip";
 const BOOTH_SLICES = {name:"3 Slices", price:35, extraPrice:5,
   flavours:["Himalayan Pink Salt","Cherry Tomatoes & Pesto","Everything Bagel","Four Cheese & Chilli Oil","Kalamata & Sun-Dried Tomatoes","Halloumi & Herbs","Za'atar","Jalapeño & Cheddar","Sun-dried Tomato, Parmigiano & Rosemary","Parmigiano Reggiano","Italian Herbs","Cinnamon & Vanilla Glaze","Dark Chocolate & Citrus","Double Chocolate Crumble","Triple Berry Brie"],
   dips:["EVOO & Balsamic","Whipped Feta","MaMa's Marinara"], extras:["Hot Honey","Sweet Labnah"]};
-const BOOTH_DEF = {name:"Booth", items:[{name:BOOTH_EXTRA, price:5}]};
+const BOOTH_DEF = {name:"Booth", items:[{name:BOOTH_EXTRA, price:5}], hide:["Bambino's","Eid Gathering Box","Eid Gathering Basket"]}; // hide: menu items or whole sections the stand does not sell
 const boothCfg = () => { const b = (S.settings||{}).booth || {}, s = b.slices || {}, list = (v, d) => { const a = (Array.isArray(v) ? v : d).map(x=>String(x||"").trim()).filter(Boolean); return [...new Set(a)]; };
-  return {name: String(b.name||"").trim() || BOOTH_DEF.name, items: (Array.isArray(b.items) ? b.items : BOOTH_DEF.items).map(x=>({name:String(x.name||""), price:N(x.price)})),
+  return {name: String(b.name||"").trim() || BOOTH_DEF.name, items: (Array.isArray(b.items) ? b.items : BOOTH_DEF.items).map(x=>({name:String(x.name||""), price:N(x.price)})), hide: list(b.hide, BOOTH_DEF.hide),
     slices: {name: String(s.name||"").trim() || BOOTH_SLICES.name, price: s.price==null ? BOOTH_SLICES.price : N(s.price), extraPrice: s.extraPrice==null ? BOOTH_SLICES.extraPrice : N(s.extraPrice), flavours: list(s.flavours, BOOTH_SLICES.flavours), dips: list(s.dips, BOOTH_SLICES.dips), extras: list(s.extras, BOOTH_SLICES.extras)}}; };
 const isCashier = () => !!user && (S.staff||[]).some(x=>{ const e = String(x.email||"").trim().toLowerCase(); return e && e===String(user).trim().toLowerCase(); });
+/** The menu as the booth shows it: the Tracker's groups, less what the stand does not sell. */
+function boothGroups(){ const off = new Set(boothCfg().hide.map(normName)); return posGroups().filter(g=>!off.has(normName(g.key)) && !off.has(normName(g.label))).map(g=>({...g, items:g.items.filter(m=>!off.has(normName(m.name)))})).filter(g=>g.items.length); }
 const boothUI = () => S.booth || (S.booth = {screen:"start", items:[], picks:[], dip:"", extra:"", account:"", cash:"", range:"", done:null, busy:false, enter:true, pop:""});
 const boothDay = () => { const d = new Date(), p = n => String(n).padStart(2,"0"); return d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate()); }; // the till's own calendar day, so a sale after midnight prints the right date
 /** The order lines a booth sale is saved as. A set of slices keeps its flavours and its dip on the line, and an extra dip is a line of its own that names the dip. */
@@ -929,7 +933,8 @@ function boothTally(sales){ const f = new Map(), d = new Map(), e = new Map(), a
   return {flavours:top(f), dips:top(d), extras:top(e)}; }
 const sar = v => f2(v).replace(/\.00$/,"");
 /** The website's cut-out photo for a name, when there is one. A flavour that only shares a word with another loaf gets none. */
-const bxPhoto = name => { const n = String(name||"").toLowerCase(); if (/rosemary/.test(n)) return ""; const hit = POS_IMAGES.find(([re])=>re.test(n)); return hit ? "assets/img/menu/"+hit[1]+".webp" : ""; };
+const BX_PANTRY = [[/chopped/,"chopped-tomatoes-olives"],[/marinara/,"marinara"],[/feta/,"whipped-feta"],[/balsamic/,"evoo-balsamic"],[/labn/,"sweet-labnah"],[/caprese/,"caprese-salad"],[/hot honey/,"hot-honey"],[/maple/,"maple-butter"]];
+const bxPhoto = name => { const n = String(name||"").toLowerCase(); const pot = BX_PANTRY.find(([re])=>re.test(n)); if (pot) return "assets/img/menu/pantry-"+pot[1]+".webp"; if (/rosemary/.test(n)) return ""; const hit = POS_IMAGES.find(([re])=>re.test(n)); return hit ? "assets/img/menu/"+hit[1]+".webp" : ""; };
 const bxCrop = name => { const src = bxPhoto(name); return src ? `<span class="bx-crop"><img src="${src}" alt="" decoding="async"></span>` : `<span class="bx-crop bx-crop--mark"><img src="assets/img/menu/mark-ink.png" alt=""></span>`; };
 const BOOTH_PAY = {"Cash on hand":"Cash","Payment links / card":"Card","Bank account":"Bank transfer"};
 const payLabel = a => BOOTH_PAY[a] || PAY_LABEL[a] || a;
