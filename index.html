@@ -177,6 +177,37 @@ table.heat td,table.heat th{padding:5px 6px;font-size:12px;text-align:center}.go
   .pos__bar{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:15;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:13px 16px;background:var(--gold);color:var(--ink);border:2px solid var(--ink);box-shadow:4px 4px 0 var(--ink);font-family:var(--display);font-size:13px;text-transform:uppercase;text-decoration:none}
   main:has(.pos__bar){padding-bottom:96px}
 }
+/* Booth: the staff cashier. Big targets, one sale at a time, nothing else on screen */
+.booth__total{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:12px 0 4px;border-top:2px solid var(--ink);margin-top:6px;font-family:var(--display);font-size:24px}
+.booth__vat{display:flex;justify-content:space-between;font-size:13px;color:var(--muted)}
+.booth__h{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin:14px 0 6px}
+.booth__pay{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:8px}
+.booth__pay .chip{justify-content:center;min-height:54px;font-size:13px;text-align:center;line-height:1.15}
+.booth__quick{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 0}
+.booth__change{font-family:var(--display);font-size:18px;margin:8px 0 0;color:var(--chilli);min-height:1.3em}
+.booth__big{width:100%;min-height:62px;font-size:18px;margin-top:14px}
+.booth__hint{margin:8px 0 0;text-align:center}
+.booth__today{margin-top:18px}
+.booth__stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:8px;margin-bottom:10px}
+.booth__stats div{border:2px solid var(--ink);background:var(--white);padding:8px 10px;display:grid;gap:2px}
+.booth__stats small{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.booth__stats b{font-family:var(--display);font-size:16px;font-weight:400;font-variant-numeric:tabular-nums}
+.booth__warn{border:2px solid var(--ink);background:color-mix(in srgb,var(--gold) 34%,var(--white));padding:8px 10px;margin:0 0 10px}
+.booth__list{display:grid}
+.booth__row{display:grid;grid-template-columns:62px 44px minmax(0,1fr) auto 74px;gap:8px;align-items:center;min-height:44px;padding:6px 4px;border:0;border-bottom:1px solid var(--line);background:transparent;color:var(--ink);font:inherit;font-size:13px;text-align:left;cursor:pointer}
+.booth__row:hover{background:color-mix(in srgb,var(--gold) 22%,transparent)}
+.booth__row>b:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.booth__ri{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--muted)}
+.booth__row.is-void{opacity:.55}
+.is-staff .pos__sale{top:calc(env(safe-area-inset-top,0px) + 62px);max-height:calc(100vh - 76px)}
+.booth__done{max-width:560px;margin:0 auto;text-align:center}
+.booth__ok{font-family:var(--display);font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--olive);margin:0 0 4px}
+.booth__amount{font-family:var(--display);font-size:38px;line-height:1.1;margin:6px 0 2px}
+.booth__changebox{display:inline-block;border:2px solid var(--ink);background:var(--gold);padding:8px 16px;margin:10px 0 0;font-family:var(--display);font-size:22px}
+.booth__qr{display:block;width:min(400px,92%);height:auto;aspect-ratio:1;border:2px solid var(--ink);background:#fff;padding:16px;margin:14px auto 6px}
+.booth__send{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-top:12px}
+.booth__rc{margin-top:14px;text-align:left}.booth__rc summary{cursor:pointer;font-size:13px;color:var(--muted);text-align:center}
+@media (max-width:560px){.booth__row{grid-template-columns:58px minmax(0,1fr) 70px}.booth__row>span:nth-child(2),.booth__row>span:nth-child(4){display:none}.booth__send{grid-template-columns:minmax(0,1fr)}}
 @media (prefers-reduced-motion:reduce){.tile,.tile__burst svg{transition:none}.tile:hover,.tile:active{transform:none}.tile:hover .tile__burst svg{transform:none}}
 </style>
 
@@ -213,7 +244,7 @@ const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov
 const uid = () => Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 
 // ---------------- state ----------------
-const S = { settings:null, ingredients:[], recipes:[], boxes:[], menu:[], suppliers:[], goals:{}, orders:[], expenses:[], wastage:[], customers:[], filings:[], weborders:[], tab:"dash", ready:false, canWrite:true, dbOn:false };
+const S = { settings:null, ingredients:[], recipes:[], boxes:[], menu:[], suppliers:[], goals:{}, orders:[], expenses:[], wastage:[], customers:[], filings:[], weborders:[], staff:[], tab:"dash", ready:false, canWrite:true, dbOn:false };
 let db = null, user = null;
 const DEFAULT_SETTINGS = {business:"FoFocaccia",fyStart:"2026-01-01",vatRegistered:true,vatFrom:"2026-10-01",vatTo:"",vatRate:0.15,pricesInclVat:false,deliveryVat:true,targetMargin:0.5,sellingDays:26,deliveryFee:40,deliveryCost:40,
   accounts:[{name:"Bank account",opening:0},{name:"Cash on hand",opening:0},{name:"Payment links / card",opening:0},{name:"Other wallet",opening:0}],
@@ -563,7 +594,7 @@ function calc(){
 }
 
 // ---------------- persistence ----------------
-const docs = {settings:"config/settings", ingredients:"config/ingredients", recipes:"config/recipes", boxes:"config/boxes", menu:"config/menu", suppliers:"config/suppliers", goals:"config/goals"};
+const docs = {settings:"config/settings", ingredients:"config/ingredients", recipes:"config/recipes", boxes:"config/boxes", menu:"config/menu", suppliers:"config/suppliers", goals:"config/goals", staff:"config/staff"};
 const pending = {};
 function saveConfig(key){ // debounced per doc
   clearTimeout(pending[key]); pending[key] = setTimeout(async () => {
@@ -574,8 +605,8 @@ function saveConfig(key){ // debounced per doc
 }
 async function saveRow(coll, row){ const id = row.id || uid(); const body = {...row}; delete body.id;
   const list = S[coll]; const idx = list.findIndex(x=>x.id===id); if (idx>=0) list[idx] = {...body, id}; else list.push({...body, id});
-  if (!db) { try{ localStorage.setItem("fofo."+coll, JSON.stringify(list)); }catch(e){} render(); return; }
-  try { await db.collection(coll).doc(id).set(JSON.parse(JSON.stringify(body))); toast("Saved"); } catch(e){ toast("Could not save: "+(e.message||e.code), true); } render(); }
+  if (!db) { try{ localStorage.setItem("fofo."+coll, JSON.stringify(list)); }catch(e){} render(); return true; }
+  let ok = true; try { await db.collection(coll).doc(id).set(JSON.parse(JSON.stringify(body))); toast("Saved"); } catch(e){ ok = false; toast("Could not save: "+(e.message||e.code), true); } render(); return ok; }
 async function deleteRow(coll, id){ if (coll==="orders" && isIssued(id)){ toast("Issued invoice "+S.orders.find(x=>x.id===id).receiptNo+" can't be deleted — issue a credit note from its receipt instead", true); return; }
   S[coll] = S[coll].filter(x=>x.id!==id); if (coll==="expenses" || coll==="filings") saveBill(id, null, true);
   if (!db) { try{ localStorage.setItem("fofo."+coll, JSON.stringify(S[coll])); }catch(e){} render(); return; }
@@ -609,15 +640,15 @@ async function boot(){
   if (db){ S.dbOn = true; S.canWrite = true;
     let pendingDocs = Object.keys(docs).length; // seed only once every config doc has answered and settings is truly absent
     const firstLoad = () => { if (pendingDocs<=0 || --pendingDocs>0) return; S.ready=true; if (!S.settings) applySeed(); render(); };
-    Object.entries(docs).forEach(([k,p]) => db.doc(p).onSnapshot(snap => { if(snap.exists){ const b = JSON.parse(JSON.stringify(snap.data())); if(k==="settings") S.settings={...DEFAULT_SETTINGS,...b}; else if(k==="goals") S.goals=b.months||{}; else S[k]=b.items||[]; } if (pendingDocs>0) firstLoad(); else if (snap.exists) renderSoon(); }, e=>{ console.warn(k,e); if (pendingDocs>0) firstLoad(); }));
-    ["orders","expenses","wastage","customers","filings","weborders"].forEach(c => db.collection(c).onSnapshot(snap => { S[c] = snap.docs.map(d=>({id:d.id, ...JSON.parse(JSON.stringify(d.data()))})); renderSoon(); }, e=>console.warn(c,e)));
+    Object.entries(docs).forEach(([k,p]) => db.doc(p).onSnapshot(snap => { if(snap.exists){ const b = JSON.parse(JSON.stringify(snap.data())); if(k==="settings") S.settings={...DEFAULT_SETTINGS,...b}; else if(k==="goals") S.goals=b.months||{}; else S[k]=b.items||[]; } if (k==="staff") S.staffKnown = true; if (pendingDocs>0) firstLoad(); else if (snap.exists || k==="staff") renderSoon(); }, e=>{ console.warn(k,e); if (pendingDocs>0) firstLoad(); }));
+    ["orders","expenses","wastage","customers","filings","weborders"].forEach(c => db.collection(c).onSnapshot(snap => { S[c] = snap.docs.map(d=>({id:d.id, ...JSON.parse(JSON.stringify(d.data()))})); if (c==="orders") boothMergePending(); renderSoon(); }, e=>console.warn(c,e)));
     db.doc("public/days").onSnapshot(snap => { S.days = snap.exists ? (JSON.parse(JSON.stringify(snap.data())).days||{}) : {}; renderSoon(); }, e=>console.warn("days",e));
     setTimeout(()=>{ if (!S.ready){ S.ready=true; render(); } }, 20000); // never seed on a timeout: a slow load must not overwrite saved data
   } else { S.ready=true; applySeed(); render(); }
 }
 
 // ---------------- UI ----------------
-const TABS = [["dash","📊 Dashboard"],["cashier","🧾 Cashier"],["orders","📋 Orders"],["web","🌐 Web orders"],["expenses","💸 Expenses"],["daily","📅 Daily"],["monthly","📊 Monthly"],["yearly","📈 Yearly"],["items","🍞 Items"],["pl","💳 P&L & Cash"],["bs","🏦 Balance Sheet"],["vat","🧾 VAT"],["zakat","🕌 Zakat & ZATCA"],["customers","👥 Customers"],["menu","💰 Menu & Pricing"],["recipes","🧾 Recipes"],["boxes","🎁 Boxes"],["ingredients","🧂 Ingredients"],["batch","🛒 Batch & Shopping"],["goals","🎯 Goals"],["wastage","🗑️ Wastage"],["settings","⚙️ Settings"]];
+const TABS = [["dash","📊 Dashboard"],["cashier","🧾 Cashier"],["booth","🏪 Booth"],["orders","📋 Orders"],["web","🌐 Web orders"],["expenses","💸 Expenses"],["daily","📅 Daily"],["monthly","📊 Monthly"],["yearly","📈 Yearly"],["items","🍞 Items"],["pl","💳 P&L & Cash"],["bs","🏦 Balance Sheet"],["vat","🧾 VAT"],["zakat","🕌 Zakat & ZATCA"],["customers","👥 Customers"],["menu","💰 Menu & Pricing"],["recipes","🧾 Recipes"],["boxes","🎁 Boxes"],["ingredients","🧂 Ingredients"],["batch","🛒 Batch & Shopping"],["goals","🎯 Goals"],["wastage","🗑️ Wastage"],["settings","⚙️ Settings"]];
 function renderTabs(){ const nw = (S.weborders||[]).filter(w=>(w.status||"new")==="new").length; $("#tabs").innerHTML = TABS.map(([k,l])=>`<button class="${S.tab===k?"on":""}" data-tab="${k}">${l}${k==="web" && nw ? ` <span class="pill warn" style="padding:0 6px;margin-left:4px">${nw}</span>` : ""}</button>`).join(""); }
 $("#tabs").addEventListener("click", e => { const b = e.target.closest("button"); if(!b) return; S.tab = b.dataset.tab; try{localStorage.setItem("fofo.tab",S.tab);}catch(x){} render(); window.scrollTo(0,0); });
 
@@ -629,13 +660,20 @@ function renderSoon(){ // called when the shared store pushes new data: wait if 
 setInterval(()=>{ if (S._deferred && !editing()) render(); }, 800); if (location.protocol==="file:") window.__renderSoon = renderSoon; window.__fofo = { get S(){ return S; }, get C(){ return C; }, receiptOf };
 function render(){
   S._deferred = false;
+  const staff = isCashier(); // someone listed under Settings → Booth & staff: the Booth screen and nothing else
+  const known = S.ready && S.staffKnown; if (user){ const hide = staff || !known; $("#tabs").hidden = hide; $("#xlsBtn").hidden = hide; }
+  if (staff) S.tab = "booth";
+  document.body.classList.toggle("is-staff", staff);
+  const sub = $(".brand small"); if (sub) sub.textContent = staff ? "booth cashier" : "business tracker & accounts";
   renderTabs();
   $("#status").textContent = !S.ready ? "loading…" : (S.dbOn ? "✓ live · " + (user||"") : "⚠ no database configured — saving in this browser only");
+  if (user && !known){ $("#view").innerHTML = `<div class="empty">${S.ready ? "Could not check what this sign-in may see. Check the internet connection and reload the page." : "Loading your data…"}</div>`; return; } // nothing is shown until the staff list has answered
   if (!S.settings) { $("#view").innerHTML = `<div class="empty">No settings yet. ${S.dbOn? "Waiting for the shared store…":""}</div>`; return; }
   C = calc();
   const v = views[S.tab] || views.dash; $("#view").innerHTML = v();
   bind();
   if (S.tab==="cashier") drawReceipt($("#rc"), receiptOf(C.enrich(S.cash)));
+  if (S.tab==="booth") boothAfter();
 }
 const th = cols => "<tr>"+cols.map(c=>`<th class="${c.startsWith("#")?"n":""}">${esc(c.replace(/^#/,""))}</th>`).join("")+"</tr>";
 const td = (v, cls="") => `<td class="${cls}">${v}</td>`;
@@ -703,6 +741,54 @@ cashier(){ if (!S.cash) newCashDraft(); const r = S.cash; r.items = (r.items||[]
     <div class="panel pos__preview"><h2>Receipt preview</h2><canvas id="rc" style="width:100%;height:auto;display:block;background:#fff;border:2px solid var(--ink)"></canvas></div>
   </aside></div>
   ${count && !issued? `<a class="pos__bar" href="#cashPanel"><span>${count} item${count>1?"s":""}</span><span>SAR ${f2(R.total)} · View sale</span></a>` : ""}`; },
+booth(){ const B = boothUI(), cfg = boothCfg(); B.items = (B.items||[]).filter(x=>x.custom ? x.name : x.item); const dis = !canW() || B.busy;
+  const sales = boothSales(), live = sales.filter(o=>!o.voided), sum = live.reduce((a,o)=>a+o.total,0); const by = new Map(); live.forEach(o=>{ const k = payLabel(o.account||"Other"); by.set(k, (by.get(k)||0)+o.total); });
+  const pend = boothQueue().length;
+  const todayHTML = `<div class="panel booth__today"><h2>Today at the booth</h2>
+    <div class="booth__stats"><div><small>Sales</small><b>${live.length}</b></div><div><small>Total</small><b>SAR ${f2(sum)}</b></div>${[...by].map(([k,v])=>`<div><small>${esc(k)}</small><b>${f2(v)}</b></div>`).join("")}</div>
+    ${pend? `<p class="note booth__warn">${pend} sale${pend>1?"s are":" is"} waiting for the internet. Keep this page open: ${pend>1?"they save":"it saves"} by itself when the connection is back.</p>`:""}
+    ${sales.length? `<div class="booth__list">${sales.slice(0,40).map(o=>`<button type="button" class="booth__row${o.voided?" is-void":""}" data-bopen="${esc(o.id)}" aria-label="Open receipt ${esc(o.receiptNo)}"><b>${esc(o.receiptNo)}</b><span>${esc(o.time||"")}</span><span class="booth__ri">${esc(o.items.map(i=>(N(i.qty)>1?i.qty+"× ":"")+i.label).join(", "))}</span><span>${esc(payLabel(o.account||""))}</span><b>${o.voided?"cancelled":f2(o.total)}</b></button>`).join("")}</div><p class="note" style="margin-top:8px">Tap a sale to show its receipt code again. A sale saved by mistake can only be cancelled by the owner.</p>` : `<p class="note">No sales yet today.</p>`}</div>`;
+  if (B.done){ const o = C.orders.find(x=>x.id===B.done.id);
+    if (o){ const R = receiptOf(o), cashIn = N(B.done.cash), waiting = boothQueue().some(x=>x.id===o.id);
+      return `<div class="booth"><div class="panel booth__done"><p class="booth__ok">${B.done.again? "Receipt "+esc(R.no) : "✓ Sale saved · receipt "+esc(R.no)}</p>
+        <p class="booth__amount">SAR ${f2(R.total)}</p><p class="note" style="margin:0">${esc(R.payment)}${cashIn>R.total+0.004? " · received "+f2(cashIn) : ""}</p>
+        ${cashIn>R.total+0.004? `<p class="booth__changebox">Change SAR ${f2(cashIn-R.total)}</p>`:""}
+        ${waiting? `<p class="note booth__warn" style="margin-top:12px">No internet right now. The sale is kept on this device and saves by itself when the connection is back.</p>`:""}
+        <img class="booth__qr" id="boothQr" alt="QR code that opens the customer's receipt" width="400" height="400" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==">
+        <p class="note" id="boothQrNote" style="margin:0">The customer scans this with their phone camera to get the receipt.</p>
+        <div class="booth__send"><input class="in" id="boothPhone" type="tel" inputmode="tel" autocomplete="off" placeholder="Customer's WhatsApp number" aria-label="Customer's WhatsApp number"><button class="btn sec" id="boothWa" type="button">Send on WhatsApp</button></div>
+        <button class="btn booth__big" id="boothNew" type="button">New sale</button>
+        <details class="booth__rc"><summary>Show the receipt</summary><canvas id="rc" style="width:100%;height:auto;display:block;background:#fff;border:2px solid var(--ink);margin-top:8px"></canvas></details></div>${todayHTML}</div>`; }
+    B.done = null; }
+  const R = receiptOf(C.enrich(boothDraft(B))); const count = B.items.reduce((a,x)=>a+(N(x.qty)||1),0);
+  const special = new Set(cfg.items.map(x=>normName(x.name)));
+  const groups = posGroups().map(g=>({...g, items:g.items.filter(m=>!special.has(normName(m.name)))})).filter(g=>g.items.length);
+  const qtyOf = name => B.items.filter(x=>!x.custom && x.item===name).reduce((a,x)=>a+(N(x.qty)||1),0), qtyOfS = name => B.items.filter(x=>x.custom && x.name===name).reduce((a,x)=>a+(N(x.qty)||1),0);
+  const chips = [["","All"], ...(cfg.items.length? [["~booth", cfg.name]] : []), ...groups.map(g=>[g.key, g.label])]; if (!chips.some(([k])=>k===B.range)) B.range = "";
+  const specTile = (x,i) => { const q = qtyOfS(x.name); return `<button type="button" class="tile${q?" is-in":""}" data-bspec="${i}" style="--burst:var(--chilli)" ${dis?"disabled":""} aria-label="Add ${esc(x.name)}, ${x.price} SAR${q? ", "+q+" in this sale":""}"><span class="tile__burst">${POS_STAR}<span class="tile__ph"><img src="assets/img/menu/mark-ink.png" alt=""></span>${q?`<span class="tile__q">${q}</span>`:""}</span><span class="tile__name">${esc(x.name)}</span><span class="tile__price">${f2(x.price).replace(/\.00$/,"")} SAR</span></button>`; };
+  const step = (k,q) => `<span class="step"><button type="button" class="step__b" data-bminus="${k}" aria-label="One less" ${dis?"disabled":""}>−</button><span class="step__n">${N(q)||1}</span><button type="button" class="step__b" data-bplus="${k}" aria-label="One more" ${dis?"disabled":""}>+</button></span>`;
+  const lines = B.items.length ? B.items.map((it,k)=>`<div class="pos__line"><span class="pos__ln">${esc(it.custom? it.name : it.item)}</span>${step(k, it.qty)}<b class="pos__amt">${f2((it.custom? N(it.price) : N((C.menu[it.item]||{}).price))*(N(it.qty)||1))}</b></div>`).join("") : `<p class="note pos__empty">Tap an item on the menu to add it.</p>`;
+  const rank = a => isCashAcct(a) ? 0 : /card|pos|mada|شبكة|بطاق/i.test(a) ? 1 : /bank|transfer|تحويل/i.test(a) ? 2 : 3; const accts = (S.settings.accounts||[]).map(a=>a.name).filter(Boolean).sort((a,b)=>rank(a)-rank(b)); const cash = isCashAcct(B.account);
+  const quick = [...new Set([R.total, ...[10,20,50,100,200,500].filter(v=>v>R.total)])].slice(0,5);
+  return `<div class="booth"><div class="pos">
+  <section class="panel pos__menu" aria-label="Menu">
+    <div class="pos__chips" role="group" aria-label="Show one line">${chips.map(([k,l])=>`<button type="button" class="chip${B.range===k?" on":""}" data-prange="${esc(k)}" aria-pressed="${B.range===k}">${esc(l)}</button>`).join("")}</div>
+    ${cfg.items.length && (!B.range || B.range==="~booth") ? `<div class="pos__group"><h3 class="pos__gh">${esc(cfg.name)}</h3><div class="pos__grid">${cfg.items.map(specTile).join("")}</div></div>` : ""}
+    ${groups.filter(g=>!B.range || g.key===B.range).map(g=>`<div class="pos__group"><h3 class="pos__gh">${esc(g.label)}</h3><div class="pos__grid">${g.items.map(m=>posTile(m, qtyOf(m.name), dis, g)).join("")}</div></div>`).join("")}
+  </section>
+  <aside class="pos__sale"><div class="panel" id="boothSale"><div class="row" style="justify-content:space-between"><h2 style="margin:0">This sale</h2>${count? `<button class="btn sec" id="boothClear" type="button" style="padding:4px 10px;font-size:11px" ${dis?"disabled":""}>Clear</button>`:""}</div>
+    <div class="pos__lines">${lines}</div>
+    ${R.rate? `<div class="booth__vat" style="margin-top:8px"><span>Before VAT</span><span>${f2(R.net)}</span></div><div class="booth__vat"><span>VAT ${Math.round(R.rate*100)}%</span><span>${f2(R.vat)}</span></div>`:""}
+    <div class="booth__total"><span>Total</span><span>SAR ${f2(R.total)}</span></div>
+    <h3 class="booth__h">How did the customer pay?</h3>
+    <div class="booth__pay" role="group" aria-label="How the customer paid">${accts.map(a=>`<button type="button" class="chip${B.account===a?" on":""}" data-bpay="${esc(a)}" aria-pressed="${B.account===a}" ${dis?"disabled":""}>${esc(payLabel(a))}</button>`).join("")}</div>
+    ${cash && count? `<h3 class="booth__h">Cash received (optional)</h3><input class="in" id="boothCash" type="number" inputmode="decimal" min="0" step="any" aria-label="Cash received in SAR" value="${esc(B.cash)}" style="width:100%;font-size:18px;padding:10px">
+      <div class="booth__quick">${quick.map((v,i)=>`<button type="button" class="chip" data-bcash="${v}">${i===0 && v===R.total? "Exact" : f2(v).replace(/\.00$/,"")}</button>`).join("")}</div><p class="booth__change" id="boothChange">${boothChangeText(B.cash, R.total)}</p>`:""}
+    <button class="btn booth__big" id="boothCharge" type="button" ${count && B.account && !dis?"":"disabled"}>${B.busy? "Saving…" : "Charge SAR "+f2(R.total)}</button>
+    <p class="note booth__hint">${!count? "Add items first." : !B.account? "Choose how the customer paid." : "Take the payment, then press Charge."}</p>
+</div>
+  </aside></div>${todayHTML}
+  ${count? `<a class="pos__bar" href="#boothSale"><span>${count} item${count>1?"s":""}</span><span>SAR ${f2(R.total)} · View sale</span></a>` : ""}</div>`; },
 dash(){ const D=C.dash, X=C.dx, t=D.tot, b=C.bs(D.to+"-31"); const losing = C.menuList.filter(m=>m.status==="loses").length, below = C.menuList.filter(m=>m.status==="below").length;
   const be = (()=>{ const cm = t.rev? t.conPct : (C.menuList.length? C.menuList.reduce((a,m)=>a+(m.margin||0),0)/C.menuList.length:0); const fixed = t.opxT/t.monthsActive; return cm>0? fixed/cm : null; })();
   const top = (()=>{ const c={}; C.orders.filter(o=>o.m>=D.from && o.m<=D.to).forEach(o=>o.items.forEach(i=>{ if(!i.custom) c[i.item]=(c[i.item]||0)+(N(i.qty)||1); })); const e = Object.entries(c).sort((a,b)=>b[1]-a[1])[0]; return e? {name:e[0], units:e[1]} : null; })();
@@ -903,6 +989,13 @@ settings(){ const s=S.settings; return `<h2 style="font-size:22px">Settings</h2>
   <div class="grid2"><div class="panel"><h2>Business & VAT</h2><div class="form"><label>Business name ${inp("settings.business",s.business)}</label><label>Financial year start ${inp("settings.fyStart",s.fyStart,"date")}</label><label>VAT registered with ZATCA? ${sel("settings.vatRegistered",s.vatRegistered?"Yes":"No",["Yes","No"])}</label><label>VAT rate (%) ${inp("settings.vatRate",Math.round(N(s.vatRate)*1000)/10,"number")}</label><label>VAT applies from (registration date; blank = always) ${inp("settings.vatFrom",s.vatFrom||"","date")}</label><label>VAT registration ended on (first day without VAT; blank = still registered) ${inp("settings.vatTo",s.vatTo||"","date")}</label><label>Menu prices include VAT? ${sel("settings.pricesInclVat",s.pricesInclVat?"Yes":"No",["Yes","No"])}</label><label>Charge VAT on the delivery fee? (KSA: yes) ${sel("settings.deliveryVat",s.deliveryVat===false?"No":"Yes",["Yes","No"])}</label><label>Target contribution margin (%) ${inp("settings.targetMargin",Math.round(N(s.targetMargin)*1000)/10,"number")}</label><label>Selling days per month ${inp("settings.sellingDays",s.sellingDays,"number")}</label><label>Delivery charged to customer (SAR) ${inp("settings.deliveryFee",s.deliveryFee==null?40:s.deliveryFee,"number")}</label><label>Delivery cost you pay (SAR) ${inp("settings.deliveryCost",s.deliveryCost==null?40:s.deliveryCost,"number")}</label></div></div>
   <div class="panel"><h2>Receipts</h2><div class="form">${(()=>{ const rc = rcfg(); const I=(k,l,t="text",w=false)=>`<label class="${w?"wide":""}">${l} ${inp("settings.receipt."+k, rc[k], t)}</label>`; return I("business","Business name on receipt")+I("nameAr","Registered name (Arabic, as on the VAT certificate)")+I("tagline","Tagline")+I("employee","Employee line")+I("pos","POS line")+I("handle","Footer handle")+I("phone","Phone (optional)")+I("address","Address (optional)")+I("vatNo","VAT number (blank if not registered)")+I("crNo","Licence number: CR, or the Freelance document FL-…")+I("licenceExpiry","Licence expiry (for the renewal reminder)","date")+I("footer","Extra footer line")+I("prefix","Invoice number prefix")+I("nextNo","Next invoice number","number")+I("nextCn","Next credit note number (CN-)","number")+I("publicUrl","Public link of this page (for customer links)","url",true); })()}</div><p class="note">Receipts are bilingual simplified tax invoices (a full tax invoice when the order carries a buyer VAT number) with a ZATCA phase-1 QR code while VAT applies; after the registration end date, or on a sale marked "no VAT", they are plain receipts without the VAT number or the QR. Issued invoices are locked; reverse them with a credit note from the receipt. Delivery carries VAT unless switched off under Business &amp; VAT. Customer links need this page shared as "Anyone with the link".</p></div>
   <div class="panel"><h2>Money accounts & opening balances</h2><div class="tw"><table>${th(["Account","#Opening balance (SAR)",""])}${(s.accounts||[]).map((a,i)=>`<tr>${td(inp(`settings.accounts.${i}.name`,a.name))}${td(inp(`settings.accounts.${i}.opening`,a.opening,"number"),"n")}${td(`<button class="x" data-rm-acct="${i}">✕</button>`)}</tr>`).join("")}<tr>${td("<i>"+OWNER+"</i>")}${td("n/a","n")}${td("")}</tr></table></div><p class="note"><button class="btn sec" data-act="addAcct">+ Add account</button> · Use "${OWNER}" on an entry when you pay from your own pocket; it counts as capital you put in.</p></div></div>
+  <div class="grid2"><div class="panel"><h2>Booth</h2><p class="note" style="margin-top:0">The 🏪 Booth tab is a quick cashier for a stand: tap the items, choose how the customer paid, press Charge. Each sale is numbered and saved as an order like any other, tagged with the name below.</p>
+    <div class="form"><label>Name of the stand (tags the sales) ${inp("settings.booth.name", boothCfg().name)}</label></div>
+    <div class="tw" style="margin-top:10px"><table>${th(["Sold only at the booth","#Price (SAR)",""])}${boothCfg().items.map((x,i)=>`<tr>${td(`<input class="in" data-bi="${i}:name" value="${esc(x.name)}" aria-label="Booth item name">`)}${td(`<input class="in" type="number" step="any" min="0" data-bi="${i}:price" value="${esc(x.price)}" aria-label="Price in SAR">`,"n")}${td(`<button class="x" data-rm-bitem="${i}" title="Remove">✕</button>`)}</tr>`).join("")}</table></div>
+    <p class="note"><button class="btn sec" data-act="addBoothItem">+ Add booth item</button> · These sit at the top of the Booth screen, ahead of the normal menu.</p></div>
+  <div class="panel"><h2>Booth staff</h2><p class="note" style="margin-top:0">Anyone listed here sees <b>only the Booth screen</b> when they sign in: no orders, expenses, costs or reports, and no Excel export. Each person needs their own sign-in first${window.FOFO_CONFIG && window.FOFO_CONFIG.ALLOW_SIGNUP===false ? " (add them in Supabase → Authentication → Users)" : " (they open this page and press Create an account, with the email you list here)"}.</p>
+    <div class="tw"><table>${th(["Sign-in email","Name",""])}${(S.staff||[]).map((x,i)=>`<tr>${td(`<input class="in" type="email" data-st="${i}:email" value="${esc(x.email||"")}" placeholder="name@example.com" aria-label="Staff sign-in email">`)}${td(`<input class="in" data-st="${i}:name" value="${esc(x.name||"")}" aria-label="Staff name">`)}${td(`<button class="x" data-rm-staff="${i}" title="Remove">✕</button>`)}</tr>`).join("") || `<tr><td colspan="3" class="empty">Nobody yet. Everyone who signs in sees the full tracker.</td></tr>`}</table></div>
+    <p class="note"><button class="btn sec" data-act="addStaff">+ Add a cashier</button> · This hides the rest of the tracker on their screen. It is a screen lock, not yet a database lock: list only people you trust with a till.</p></div></div>
   <div class="panel"><h2>Expense & money categories</h2><div class="tw"><table>${th(["Category","Type","VAT on purchases",""])}${(s.categories||[]).map((c,i)=>`<tr>${td(inp(`settings.categories.${i}.name`,c.name))}${td(sel(`settings.categories.${i}.type`,c.type,["Ingredients","Packaging","Operating","Equipment","Capital","Drawings","Loan","VAT","Transfer"]))}${td(sel(`settings.categories.${i}.vat`,c.vat,["Standard","Out of scope"]))}${td(`<button class="x" data-rm-cat="${i}">✕</button>`)}</tr>`).join("")}</table></div><p class="note"><button class="btn sec" data-act="addCat">+ Add category</button></p></div>
   <div class="panel"><h2>Data</h2><p class="note">${S.dbOn? "Your data lives in the shared database; everyone who signs in sees and edits the same books." : "No database is configured (see config.js), so data is kept in this browser only."} ZATCA requires records to be kept for 6 years: take a backup at least monthly and keep the file somewhere safe. Last backup: <b>${esc(s.lastBackup||"never")}</b>.</p><div class="row"><button class="btn sec" data-act="export">Copy backup JSON</button><label class="btn sec" style="display:inline-block">Import backup file <input type="file" id="importFile" accept="application/json" hidden></label><button class="btn sec" data-act="pasteImport">Paste backup JSON</button></div><textarea id="exportBox" hidden style="width:100%;height:120px;margin-top:8px"></textarea>
     <div id="pasteBox" hidden style="margin-top:8px"><textarea id="pasteArea" placeholder="Paste the backup JSON here" style="width:100%;height:120px"></textarea><div class="row" style="margin-top:6px"><button class="btn" data-act="pasteGo">Import pasted backup</button><span class="note">Existing orders, expenses and customers with the same id are replaced; others are kept.</span></div></div></div>`; },
@@ -929,6 +1022,11 @@ function bind(){
   v.querySelectorAll("[data-goal]").forEach(el => el.addEventListener("change", () => { const [m,k]=el.dataset.goal.split(":"); S.goals[m] ||= {}; S.goals[m][k]=N(el.value); saveConfig("goals"); render(); }));
   v.addEventListener("click", onClick);
   if (S.tab==="cashier") bindCashier();
+  if (S.tab==="booth") bindBooth();
+  v.querySelectorAll("[data-bi]").forEach(el => el.addEventListener("change", () => { const [i,f] = el.dataset.bi.split(":"); const items = boothCfg().items; if (!items[+i]) return; items[+i][f] = f==="price" ? N(el.value) : el.value.trim(); S.settings.booth = {...(S.settings.booth||{}), items}; saveConfig("settings"); render(); }));
+  v.querySelectorAll("[data-st]").forEach(el => el.addEventListener("change", () => { const [i,f] = el.dataset.st.split(":"); const row = S.staff[+i]; if (!row) return; let val = el.value.trim();
+    if (f==="email"){ val = val.toLowerCase(); if (user && val===String(user).trim().toLowerCase()){ toast("That is your own sign-in. Listing it would leave you with the Booth screen only.", true); el.value = row.email||""; return; } }
+    row[f] = val; saveConfig("staff"); render(); }));
   v.querySelector("#importFile")?.addEventListener("change", async e => { const f=e.target.files[0]; if(!f) return; try{ const d=JSON.parse(await f.text()); await importAll(d); toast("Imported"); }catch(x){ toast("Import failed: "+x.message,true);} });
 }
 // ---------------- Cashier: the menu on display, tap to add (the website's look) ----------------
@@ -987,8 +1085,71 @@ function bindCashier(){ bindAgent(); const frm = $("#cash"); const r = S.cash; c
 async function issueOrder(r, numbered){ const {no, next} = nextReceiptNo(); S.settings.receipt = {...rcfg(), nextNo: next}; saveConfig("settings");
   const row = {date:r.date, time:r.time||"", occasion:r.occasion||"", customer:(r.customer||"").trim(), phone:(r.phone||"").trim(), items:r.items, delivery:r.delivery!==false, noVat:!!r.noVat, account:r.account, notes:r.notes||"", payLink:r.payLink||"", status:r.status||"Paid", receiptNo:no, id:uid()};
   if (r.source) row.source = r.source;
+  if (r.by) row.by = r.by;
   if (numbered) numbered(row);
-  rememberCustomItems(row); await saveRow("orders", row); rememberCustomer(row); return row; }
+  rememberCustomItems(row); const ok = await saveRow("orders", row); rememberCustomer(row); return ok===false ? {...row, unsaved:true} : row; }
+
+// ---------------- Booth: the staff cashier (fast sales at a stand; people listed as staff see only this screen) ----------------
+const BOOTH_DEF = {name:"Booth", items:[{name:"3 Slices", price:35},{name:"Extra Dip", price:5}]};
+const boothCfg = () => { const b = (S.settings||{}).booth || {}; return {name: String(b.name||"").trim() || BOOTH_DEF.name, items: (Array.isArray(b.items) ? b.items : BOOTH_DEF.items).map(x=>({name:String(x.name||""), price:N(x.price)}))}; };
+const isCashier = () => !!user && (S.staff||[]).some(x=>{ const e = String(x.email||"").trim().toLowerCase(); return e && e===String(user).trim().toLowerCase(); });
+const boothUI = () => S.booth || (S.booth = {items:[], account:"", cash:"", range:"", done:null, busy:false});
+const boothDay = () => { const d = new Date(), p = n => String(n).padStart(2,"0"); return d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate()); }; // the till's own calendar day, so a sale after midnight prints the right date
+const boothDraft = B => ({date:boothDay(), items:B.items, delivery:false, account:B.account, status:"Paid"});
+const BOOTH_PAY = {"Cash on hand":"Cash","Payment links / card":"Card","Bank account":"Bank transfer"};
+const payLabel = a => BOOTH_PAY[a] || PAY_LABEL[a] || a;
+const isCashAcct = a => /cash|نقد|كاش/i.test(String(a||""));
+const boothChangeText = (cash, total) => { const c = N(cash); if (!c) return ""; return c+0.004 < total ? "SAR "+f2(total-c)+" still to pay" : "Change SAR "+f2(c-total); };
+/** Today's numbered booth sales, newest first; a sale reversed by a credit note is marked cancelled and left out of the totals. */
+function boothSales(){ const t = boothDay(); const voided = new Set(S.orders.filter(o=>o.creditOf).map(o=>o.creditOf));
+  return C.orders.filter(o=>o.source==="booth" && o.date===t && o.receiptNo && !o.creditOf).map(o=>({...o, voided: voided.has(o.id)})).sort((a,b)=> a.receiptNo < b.receiptNo ? 1 : -1); }
+// A sale the shared database did not take (no internet at the stand) is kept on this device and sent again until it lands.
+const BOOTH_Q = "fofo.boothQueue";
+const boothQueue = () => { try { const q = JSON.parse(localStorage.getItem(BOOTH_Q)||"[]"); return Array.isArray(q) ? q : []; } catch(e){ return []; } };
+const boothQueueSet = q => { try { localStorage.setItem(BOOTH_Q, JSON.stringify(q)); } catch(e){} };
+function boothMergePending(){ boothQueue().forEach(r=>{ if (r && r.id && !S.orders.some(o=>o.id===r.id)) S.orders.push(r); }); }
+let boothFlushing = false;
+async function boothFlush(){ if (!db || boothFlushing) return; const q = boothQueue(); if (!q.length) return; boothFlushing = true; const sent = [];
+  for (const r of q){ const body = {...r}; delete body.id; try { await db.collection("orders").doc(r.id).set(JSON.parse(JSON.stringify(body))); sent.push(r.id); } catch(e){} }
+  if (sent.length){ boothQueueSet(boothQueue().filter(r=>!sent.includes(r.id))); if (!boothQueue().length) toast("All booth sales are saved"); renderSoon(); }
+  boothFlushing = false; }
+setInterval(boothFlush, 20000); window.addEventListener("online", boothFlush);
+async function boothCharge(){ const B = boothUI(), cfg = boothCfg(); if (B.busy) return;
+  if (!B.items.length){ toast("Add at least one item", true); return; } if (!B.account){ toast("Choose how the customer paid", true); return; }
+  const total = receiptOf(C.enrich(boothDraft(B))).total, cashIn = isCashAcct(B.account) ? N(B.cash) : 0;
+  if (cashIn && cashIn+0.004 < total){ toast("The cash received is less than the total", true); return; }
+  B.busy = true; render(); const now = new Date(), time = String(now.getHours()).padStart(2,"0")+":"+String(now.getMinutes()).padStart(2,"0");
+  try { const row = await issueOrder({date:boothDay(), time, occasion:cfg.name, customer:"", phone:"", items:B.items.map(x=>({...x})), delivery:false, account:B.account, notes:"", status:"Paid", source:"booth", by:user||""});
+    if (row.unsaved){ const keep = {...row}; delete keep.unsaved; boothQueueSet([...boothQueue().filter(r=>r.id!==keep.id), keep]); }
+    B.done = {id:row.id, cash:cashIn}; B.items = []; B.account = ""; B.cash = "";
+  } catch(e){ toast("Could not save the sale: "+(e.message||e), true); }
+  B.busy = false; render(); window.scrollTo(0,0); }
+/** Runs after the Booth screen is drawn: the receipt and the code the customer scans. */
+async function boothAfter(){ const B = boothUI(); if (!B.done) return; const o = C.orders.find(x=>x.id===B.done.id); if (!o) return; const R = receiptOf(o);
+  const cv = $("#rc"); if (cv) drawReceipt(cv, R);
+  let link = ""; try { link = await customerLink(R); } catch(e){}
+  if (S.booth.done !== B.done) return; B.done.link = link; B.done.no = R.no; B.done.total = R.total;
+  const img = $("#boothQr"), url = link ? boothQr(link, 920) : null;
+  if (img && url) img.src = url; else if (img){ img.hidden = true; const n = $("#boothQrNote"); if (n) n.textContent = "The code could not be drawn. Send the receipt on WhatsApp instead."; } }
+/** The receipt link as a QR code for a screen: the lowest correction level keeps the squares large enough for a phone camera. */
+function boothQr(text, size){ const host = $("#qrhost"); host.innerHTML = ""; if (!window.QRCode) return null; try { new window.QRCode(host, {text, width:size, height:size, correctLevel: window.QRCode.CorrectLevel.L}); const cv = host.querySelector("canvas"); return cv ? cv.toDataURL("image/png") : null; } catch(e){ return null; } }
+const waNumber = v => { let d = String(v||"").replace(/[^\d]/g,"").replace(/^00/,""); if (/^05\d{8}$/.test(d)) d = "966"+d.slice(1); else if (/^5\d{8}$/.test(d)) d = "966"+d; return /^\d{9,15}$/.test(d) ? d : ""; };
+function bindBooth(){ const B = boothUI(), cfg = boothCfg(); const root = $("#view .booth"); if (!root) return;
+  root.addEventListener("click", e => { const t = e.target.closest("[data-prange],[data-padd],[data-bspec],[data-bplus],[data-bminus],[data-bpay],[data-bcash],[data-bopen]"); if (!t || t.disabled) return; const d = t.dataset;
+    if (d.prange!=null){ B.range = d.prange; return render(); }
+    if (d.bopen){ B.done = {id:d.bopen, again:true}; render(); return window.scrollTo(0,0); }
+    if (d.padd){ const ex = B.items.find(x=>!x.custom && x.item===d.padd); if (ex) ex.qty = (N(ex.qty)||1)+1; else B.items.push({item:d.padd, qty:1}); return render(); }
+    if (d.bspec!=null){ const s = cfg.items[+d.bspec]; if (!s) return; const ex = B.items.find(x=>x.custom && x.name===s.name); if (ex) ex.qty = (N(ex.qty)||1)+1; else B.items.push({custom:true, item:"", name:s.name, price:s.price, qty:1}); return render(); }
+    if (d.bplus!=null || d.bminus!=null){ const k = +(d.bplus ?? d.bminus), it = B.items[k]; if (!it) return; if (d.bplus!=null) it.qty = (N(it.qty)||1)+1; else if ((N(it.qty)||1)>1) it.qty = N(it.qty)-1; else B.items.splice(k,1); return render(); }
+    if (d.bpay!=null){ B.account = d.bpay; if (!isCashAcct(B.account)) B.cash = ""; return render(); }
+    if (d.bcash!=null){ B.cash = d.bcash; return render(); } });
+  const cashEl = $("#boothCash"); if (cashEl) cashEl.addEventListener("input", () => { B.cash = cashEl.value; const el = $("#boothChange"); if (el) el.textContent = boothChangeText(B.cash, receiptOf(C.enrich(boothDraft(B))).total); });
+  $("#boothCharge")?.addEventListener("click", boothCharge);
+  $("#boothClear")?.addEventListener("click", () => { B.items = []; B.account = ""; B.cash = ""; render(); });
+  $("#boothNew")?.addEventListener("click", () => { B.done = null; render(); window.scrollTo(0,0); });
+  $("#boothWa")?.addEventListener("click", () => { const n = waNumber($("#boothPhone").value); if (!n){ toast("Enter the customer's WhatsApp number, for example 05xxxxxxxx", true); return; }
+    const D = B.done; if (!D || !D.link){ toast("One moment, the receipt is still being prepared", true); return; }
+    window.open("https://wa.me/"+n+"?text="+encodeURIComponent(["Thank you for visiting FoFocaccia 🫓", `Receipt ${D.no}: ${f2(D.total)} SAR`, `Your receipt: ${D.link}`].join("\n")), "_blank", "noopener"); }); }
 
 // ---------------- bill agent: an order message in, bills out (supabase/functions/bill-agent) ----------------
 const agent = () => S.agent || (S.agent = {text:"", busy:false, bills:[], msg:"", err:""});
@@ -1096,14 +1257,18 @@ async function onClick(e){
   if (d.rmBoxItem){ const [b,i]=d.rmBoxItem.split(":"); S.boxes[+b].items.splice(+i,1); saveConfig("boxes"); return render(); }
   if (d.act==="addAcct"){ S.settings.accounts.push({name:"New account",opening:0}); saveConfig("settings"); return render(); }
   if (d.rmAcct!=null){ S.settings.accounts.splice(+d.rmAcct,1); saveConfig("settings"); return render(); }
+  if (d.act==="addBoothItem"){ S.settings.booth = {...(S.settings.booth||{}), items:[...boothCfg().items, {name:"New booth item", price:0}]}; saveConfig("settings"); return render(); }
+  if (d.rmBitem!=null){ const items = boothCfg().items; items.splice(+d.rmBitem,1); S.settings.booth = {...(S.settings.booth||{}), items}; saveConfig("settings"); return render(); }
+  if (d.act==="addStaff"){ S.staff.push({email:"", name:""}); saveConfig("staff"); return render(); }
+  if (d.rmStaff!=null){ S.staff.splice(+d.rmStaff,1); saveConfig("staff"); return render(); }
   if (d.act==="addCat"){ S.settings.categories.push({name:"New category",type:"Operating",vat:"Standard"}); saveConfig("settings"); return render(); }
   if (d.rmCat!=null){ S.settings.categories.splice(+d.rmCat,1); saveConfig("settings"); return render(); }
   if (d.act==="useActual"){ const t=C.tot, sd=Math.max(1,C.daily.filter(x=>x.orders>0).length); S.scen={orders:+(t.orders/sd).toFixed(1), aov:+(t.aov||0).toFixed(2), vc:+(t.orders?t.vc/t.orders:0).toFixed(2), fixed:Math.round(t.opxT/C.monthsActive), days:N(C.st.sellingDays), p:0,v:0,c:0}; return render(); }
   if (d.act==="pasteImport"){ const b = $("#pasteBox"); b.hidden = !b.hidden; if (!b.hidden) $("#pasteArea").focus(); return; }
   if (d.act==="pasteGo"){ const txt = $("#pasteArea").value.trim(); if (!txt){ toast("Paste the backup first", true); return; } b.disabled = true; try { const j = JSON.parse(txt); toast("Importing…"); await importAll(j); toast("Imported"); } catch(x){ toast("Import failed: "+x.message, true); b.disabled = false; } return; }
-  if (d.act==="export"){ const data = {settings:S.settings, ingredients:S.ingredients, recipes:S.recipes, boxes:S.boxes, menu:S.menu, suppliers:S.suppliers, goals:S.goals, orders:S.orders, expenses:S.expenses, wastage:S.wastage, customers:S.customers, filings:S.filings}; const txt=JSON.stringify(data,null,1); const box=$("#exportBox"); box.hidden=false; box.value=txt; S.settings.lastBackup = today(); saveConfig("settings"); try{ await navigator.clipboard.writeText(txt); toast("Backup copied to clipboard"); }catch(x){ box.select(); toast("Select the text and copy it"); } }
+  if (d.act==="export"){ const data = {settings:S.settings, ingredients:S.ingredients, recipes:S.recipes, boxes:S.boxes, menu:S.menu, suppliers:S.suppliers, staff:S.staff, goals:S.goals, orders:S.orders, expenses:S.expenses, wastage:S.wastage, customers:S.customers, filings:S.filings}; const txt=JSON.stringify(data,null,1); const box=$("#exportBox"); box.hidden=false; box.value=txt; S.settings.lastBackup = today(); saveConfig("settings"); try{ await navigator.clipboard.writeText(txt); toast("Backup copied to clipboard"); }catch(x){ box.select(); toast("Select the text and copy it"); } }
 }
-async function importAll(d){ for (const k of ["settings","ingredients","recipes","boxes","menu","suppliers"]) if (d[k]) { S[k]=d[k]; saveConfig(k); } if (d.goals){ S.goals=d.goals; saveConfig("goals"); }
+async function importAll(d){ for (const k of ["settings","ingredients","recipes","boxes","menu","suppliers","staff"]) if (d[k]) { S[k]=d[k]; saveConfig(k); } if (d.goals){ S.goals=d.goals; saveConfig("goals"); }
   if (db && db.bulkSet){ const rows = []; for (const c of ["orders","expenses","wastage","customers","filings","weborders"]) for (const row of (d[c]||[])){ const id = row.id || uid(); const body = {...row}; delete body.id; rows.push({path:c+"/"+id, data:JSON.parse(JSON.stringify(body))}); const list = S[c]; const i = list.findIndex(x=>x.id===id); if (i>=0) list[i] = {...body, id}; else list.push({...body, id}); }
     await db.bulkSet(rows); render(); return; }
   for (const c of ["orders","expenses","wastage","customers","filings","weborders"]) for (const row of (d[c]||[])) await saveRow(c, row); render(); }

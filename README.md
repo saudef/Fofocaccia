@@ -115,3 +115,15 @@ Until those steps are done, **Read message** explains which one is missing.
 
 FoFocaccia now operates under a Freelance document (وثيقة العمل الحر) from the Ministry of Human Resources and Social Development rather than a commercial registration. In Settings → Receipts, put the document code (`FL-794143816`) in the licence number field and the receipt prints "Freelance Licence · وثيقة العمل الحر" instead of "CR No."; put the registered name from the document in the registered-name field; set the licence expiry (4 August 2027) and the dashboard reminds you to renew from 60 days before. Clear the VAT number field once the VAT registration has ended. The live settings are yours to change in the dashboard; the defaults in the code only apply to a fresh install.
 
+
+### Booth: a cashier screen for staff
+
+The **🏪 Booth** tab is a quick till for a stand or pop-up: tap the items, choose how the customer paid (cash, card, transfer), press **Charge**. Each sale is numbered and saved as a normal order (pickup, paid, tagged with the stand's name, with the time and the cashier's sign-in), so it lands in Orders, Daily and the reports like any other. With cash, type or tap the amount received and the screen shows the change.
+
+After a sale the screen shows a QR code that opens the customer's receipt on their phone, and a box to send the same receipt link on WhatsApp. **Today at the booth** lists the day's booth sales with totals by payment method for counting the till; tap a sale to show its code again. A cashier cannot edit or cancel a saved sale: the owner issues a credit note from Orders as usual.
+
+If the internet drops, the sale is kept on that device, the screen says so, and it is sent again by itself until it is saved. Keep the page open on that device until the notice clears.
+
+**Settings → Booth** holds the stand's name and the items sold only at the booth (by default *3 Slices* at 35 SAR and *Extra Dip* at 5 SAR); they sit ahead of the normal menu. **Settings → Booth staff** lists the sign-in emails of cashiers. Anyone listed sees only the Booth screen: no tabs, no reports, no Excel export. Each cashier needs their own sign-in first (Create an account on the sign-in screen, or an invite from Supabase → Authentication → Users). The list lives in its own document, `config/staff`.
+
+This is a screen lock. The database rules in `supabase/schema.sql` still let any signed-in account read and write every document, so list only people you would trust with a till, and keep sign-ups closed (see "Who can sign in") once your team has accounts.
