@@ -131,7 +131,11 @@ After a sale the screen shows a QR code that opens the customer's receipt on the
 
 - *Edit* puts the sale back on the till: change the lines or the way it was paid, then **Save changes**. The receipt keeps its number, date and time; the row records who changed it and when (`edited`).
 - *Delete* asks first. The row is not removed: it is marked with who deleted it and when (`deleted`), drops out of every total and report in the Tracker, and stays in the booth's list as deleted, where **Restore** brings it back. Its receipt number is never reused. The Tracker's Orders tab says how many booth sales are deleted.
-- A sale issued with VAT is locked at the booth, as an issued tax invoice must be: the owner corrects it with a credit note from Orders in the Tracker. A sale the owner already cancelled with a credit note cannot be changed either.
+- A sale the owner already cancelled with a credit note cannot be changed at the booth.
+
+**No VAT at the booth.** A booth sale is charged at the menu price and saved as a sale without VAT (`noVat`), whatever the Tracker's VAT setting says, so the till shows no VAT lines and the receipt is a plain one. An older booth sale that was issued with VAT stays as issued and stays locked: the owner corrects it with a credit note from Orders in the Tracker.
+
+**To prepare** (top of every screen, with the number waiting) is the screen for the person cutting: every sale of today that the customer does not have yet, oldest first, as large tickets with the receipt number, how long it has waited, each slice with its picture, the dip, any extra dip and whole loaves. **Handed to customer** ticks the order off: the row records who ticked it and when (`handed`), and it moves to *Handed over* below, where **Undo** puts it back. Sales arrive by themselves, so the cashier's device and a second device at the cutting board show the same list. A sale can also be ticked or unticked from its review page, and the Orders list marks each sale as waiting or handed over. Ticking changes no totals.
 
 If the internet drops, the sale is kept on that device, the screen says so, and it is sent again by itself until it is saved. Keep the page open on that device until the notice clears.
 

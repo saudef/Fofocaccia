@@ -324,6 +324,25 @@ body.bx-on main{padding:0;max-width:none}
 .bx-confirm .bx-btn--danger{background:#c3341a;color:#fff !important}
 .bx-bar{display:none}
 body.bx-on .toast{border:0;border-radius:14px;box-shadow:0 8px 24px rgba(38,35,31,.25);font-family:var(--body);font-weight:600;text-transform:none;letter-spacing:0;padding:12px 18px}
+/* to prepare: tickets for the person cutting, read from a step away, each ticked when the customer has the order */
+.bx-top__prep.is-on{background:var(--gold);color:var(--ink) !important}.bx-top__prep b{display:inline-block;min-width:22px;margin-inline-start:4px;padding:2px 6px;border-radius:999px;background:var(--ink);color:var(--cream);font-size:12px;text-align:center}
+.bx-top__prep + .bx-top__today{margin-inline-start:0}
+.bx--wide .bx-main{padding-inline-end:22px}
+.bx-tks{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px;align-items:start}
+.bx-tk{display:flex;flex-direction:column;gap:10px;padding:16px;border-radius:22px;border:2px solid transparent;background:var(--card);box-shadow:var(--sh)}
+.bx-tk--late{border-color:var(--gold)}.bx-tk--late .bx-tk__t{color:#a05a00}
+.bx-tk__h{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.bx-tk__no{font-family:var(--d);font-weight:900;font-size:36px;line-height:1;color:var(--olive)}
+.bx-tk__t{font-size:14px;font-weight:700;color:var(--muted);white-space:nowrap}
+.bx-tk__g{display:flex;flex-direction:column;gap:8px;padding:10px 12px;border-radius:16px;background:var(--bg)}
+.bx-tk__g>b{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.bx-tk__r{display:flex;align-items:center;gap:10px;font-size:19px;font-weight:700;line-height:1.2}.bx-tk__r .bx-crop{width:46px;height:46px;border-radius:12px}
+.bx-tk__r em{font-style:normal;color:#a05a00}
+.bx-tk__d{display:flex;align-items:center;gap:8px;font-size:16px;font-weight:600}.bx-tk__d i{font-style:normal;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:4px 8px;border-radius:999px;background:var(--tan);color:var(--muted);white-space:nowrap}
+.bx-tk .bx-big{min-height:58px;font-size:22px;margin-top:2px}
+.bx-sale--done{grid-template-columns:62px 44px minmax(0,1fr) auto auto}.bx-undo{min-height:36px;padding:0 12px;border-radius:10px;border:1px solid var(--rule);background:var(--bg);font-size:12px;font-weight:700}
+.bx-dot{display:inline-block;width:10px;height:10px;margin-inline-end:8px;border-radius:50%;background:var(--gold);vertical-align:middle}.bx-dot.is-ok{background:#5d8a3a}
+.bx-btn--gold{background:var(--gold);border-color:var(--gold);color:var(--ink) !important}
 /* Arabic: right to left. Joined letters must not be spaced out, and the Arabic display face runs small, so headings step up a little */
 .bx[dir=rtl] *{letter-spacing:0 !important}
 .bx[dir=rtl]{--d:"Lalezar","Londrina Solid",Impact,sans-serif}
@@ -367,5 +386,7 @@ body.bx-on .toast{border:0;border-radius:14px;box-shadow:0 8px 24px rgba(38,35,3
   .bx-flavs{grid-template-columns:repeat(2,minmax(0,1fr))}
   .bx-loaves{grid-template-columns:repeat(2,minmax(0,1fr))}
   .bx-paid__amt{font-size:68px}
+  .bx-sale--done{grid-template-columns:58px minmax(0,1fr) auto !important}.bx-sale--done>span:nth-child(4){display:none}
+  .bx-tks{grid-template-columns:1fr}
   .bx-sale{grid-template-columns:58px minmax(0,1fr) 60px}.bx-sale>span:nth-child(2),.bx-sale>span:nth-child(4){display:none}
 }
