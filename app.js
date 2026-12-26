@@ -1059,7 +1059,7 @@ async function boothFlush(){ if (!db || boothFlushing) return; const q = boothQu
   for (const r of q){ const body = {...r}; delete body.id; try { await db.collection("orders").doc(r.id).set(JSON.parse(JSON.stringify(body))); sent.push(r.id); } catch(e){} }
   if (sent.length){ boothQueueSet(boothQueue().filter(r=>!sent.includes(r.id))); if (!boothQueue().length) toast(bt("All booth sales are saved")); renderSoon(); }
   boothFlushing = false; }
-setInterval(boothFlush, 20000); setInterval(() => { if (BOOTH && S.booth && S.booth.screen==="prep" && !S.booth.done) renderSoon(); }, 30000); // keeps the waiting times moving window.addEventListener("online", boothFlush);
+setInterval(boothFlush, 20000); setInterval(() => { if (BOOTH && S.booth && S.booth.screen==="prep" && !S.booth.done) renderSoon(); }, 30000); /* keeps the waiting times moving */ window.addEventListener("online", boothFlush);
 if (BOOTH) new MutationObserver(() => document.body.classList.toggle("bx-on", !!document.querySelector("#view > .bx"))).observe(document.getElementById("view"), {childList:true});
 async function boothCharge(){ const B = boothUI(), cfg = boothCfg(); if (B.busy) return;
   if (!B.items.length){ toast(bt("Add at least one item"), true); return; } if (!B.account){ toast(bt("Choose how the customer paid"), true); return; }
