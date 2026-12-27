@@ -37,6 +37,12 @@ By default anyone who finds the page can create an account and then edit the boo
 - Set `ALLOW_SIGNUP: false` in `config.js` to hide the "Create an account" button.
 - Add people yourself under **Authentication → Users → Invite user**. They get an email, set a password, and sign in.
 
+### Private links (open without the sign-in screen)
+
+On the sign-in screen, **Open without signing in: make a private link** asks for an account's email and password once and returns four links: till, baker's iPad, packaging iPad, and the Tracker. Setting a new password from a reset email shows the same links. A link is the page's address with a key after it (`booth.html#baker~KEY`); opening it signs that account in by itself, so it can be saved as a bookmark or on an iPad's Home Screen and never asks for a password.
+
+The key is the account's email and password, encoded, not encrypted: whoever has a link is signed in as that account. Make the stand's links from a staff sign-in, which opens the booth only, and keep the owner's link to the owner's devices. Changing an account's password switches its links off; to cut off a device that is already signed in, delete or ban the user in Supabase → Authentication → Users. The key sits after the `#`, which browsers do not send to the server.
+
 Email confirmation is on by default in Supabase. If you'd rather people sign in immediately after creating an account, turn **Confirm email** off on the same Email provider page.
 
 ## Web orders from the website

@@ -8,6 +8,7 @@ const cfg = window.FOFO_CONFIG || {};
 const configured = !!(cfg.SUPABASE_URL && cfg.SUPABASE_ANON_KEY && window.supabase && window.supabase.createClient);
 let sb = null;
 const client = () => sb || (sb = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY));
+const fromResetEmail = /[#&]type=recovery\b/.test(location.hash || ""); // read before the client takes the reset link's details out of the address
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
@@ -48,18 +49,35 @@ function makeDb(){
   return { doc, collection, bulkSet };
 }
 
+// ---------- private links ----------
+// A private link is the page's address with a key after it: #k~KEY, #baker~KEY or #packaging~KEY. The key is one account's email and password, encoded, so opening the link signs that account in with no sign-in screen. Whoever holds the link holds that sign-in.
+const b64 = { to: t => btoa(unescape(encodeURIComponent(t))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""), from: t => decodeURIComponent(escape(atob(t.replace(/-/g, "+").replace(/_/g, "/")))) };
+const linkKey = (em, pw) => b64.to(JSON.stringify([em, pw]));
+function readLink(){ const m = (location.hash || "").match(/^#(?:k|baker|packaging)~([A-Za-z0-9_-]+)$/); if (!m) return null; try { const a = JSON.parse(b64.from(m[1])); return Array.isArray(a) && a[0] && a[1] ? { em: String(a[0]), pw: String(a[1]) } : null; } catch (e){ return null; } }
+function linksHtml(em, pw){ const k = linkKey(em, pw), dir = new URL("./", location.href).href, booth = new URL("booth.html", location.href).href;
+  const row = (label, url) => `<label style="display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--muted)">${label}<span style="display:flex;gap:6px"><input class="in" readonly value="${esc(url)}" data-link style="flex:1;min-width:0;font-size:13px;padding:8px 10px" onfocus="this.select()"><button class="btn sec" type="button" data-copy>Copy</button></span></label>`;
+  return `<div style="max-width:560px;margin:40px auto"><div class="panel"><h2 style="font-size:22px;margin-bottom:4px">Your private links</h2>
+    <p class="note" style="margin:0 0 12px">Each link opens without the sign-in screen, signed in as <b>${esc(em)}</b>. Open a link on the device that needs it and save it there: a bookmark, or Share → Add to Home Screen on an iPad.</p>
+    <div id="linkList" style="display:grid;gap:10px">${row("Till", booth + "#k~" + k)}${row("Baker's iPad", booth + "#baker~" + k)}${row("Packaging iPad", booth + "#packaging~" + k)}${row("Tracker and Owner overview", dir + "#k~" + k)}</div>
+    <p class="note" style="margin:12px 0 0">Treat a link like the password itself: anyone who gets one is signed in as this account. For the stand's iPads, make the links from a staff sign-in, which opens the booth only. Changing this account's password switches all of its links off; make new ones here afterwards.</p>
+    <p id="loginMsg" class="note" style="margin:10px 0 0;min-height:1.2em"></p>
+    <button class="btn" type="button" id="linkGo" style="font-size:15px;padding:10px;width:100%">Continue on this device</button></div></div>`; }
+
 // ---------- sign-in screen ----------
 function loginHtml(mode, msg, bad){
   const biz = esc(cfg.BUSINESS || "FoFocaccia");
   const field = (id, label, type, extra="") => `<label style="display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--muted)">${label}<input class="in" id="${id}" type="${type}" ${extra} style="width:100%;font-size:15px;padding:9px 10px"></label>`;
   const body = mode === "recover"
     ? `<p class="note">Choose a new password for your account.</p>${field("pw", "New password", "password", 'autocomplete="new-password" minlength="6" required')}<button class="btn" type="submit" style="font-size:15px;padding:10px">Save password</button>`
+    : mode === "link"
+    ? `<p class="note">Type the email and password one last time. You get links that open the till, the baker's and packaging screens and the Tracker with no sign-in screen.</p>${field("em", "Email", "email", 'autocomplete="email" required')}${field("pw", "Password", "password", 'autocomplete="current-password" minlength="6" required')}<button class="btn" type="submit" style="font-size:15px;padding:10px">Make my links</button><button class="btn sec" type="button" data-mode="in">Back to sign in</button>`
     : mode === "reset"
     ? `<p class="note">We will email you a link to set a new password.</p>${field("em", "Email", "email", 'autocomplete="email" required')}<button class="btn" type="submit" style="font-size:15px;padding:10px">Send reset link</button><button class="btn sec" type="button" data-mode="in">Back to sign in</button>`
     : `${field("em", "Email", "email", 'autocomplete="email" required')}${field("pw", "Password", "password", `autocomplete="${mode === "up" ? "new-password" : "current-password"}" minlength="6" required`)}
        <button class="btn" type="submit" style="font-size:15px;padding:10px">${mode === "up" ? "Create account" : "Sign in"}</button>
-       <div class="row" style="justify-content:space-between;font-size:13px">${cfg.ALLOW_SIGNUP === false ? "<span></span>" : `<button class="btn sec" type="button" data-mode="${mode === "up" ? "in" : "up"}">${mode === "up" ? "I already have an account" : "Create an account"}</button>`}<button class="btn sec" type="button" data-mode="reset">Forgot password?</button></div>`;
-  return `<div style="max-width:380px;margin:40px auto"><div class="panel"><h2 style="font-size:22px;margin-bottom:4px">${mode === "up" ? "Create your account" : mode === "recover" ? "New password" : mode === "reset" ? "Reset password" : "Sign in"}</h2>
+       <div class="row" style="justify-content:space-between;font-size:13px">${cfg.ALLOW_SIGNUP === false ? "<span></span>" : `<button class="btn sec" type="button" data-mode="${mode === "up" ? "in" : "up"}">${mode === "up" ? "I already have an account" : "Create an account"}</button>`}<button class="btn sec" type="button" data-mode="reset">Forgot password?</button></div>
+       <button class="btn sec" type="button" data-mode="link" style="font-size:13px">Open without signing in: make a private link</button>`;
+  return `<div style="max-width:380px;margin:40px auto"><div class="panel"><h2 style="font-size:22px;margin-bottom:4px">${mode === "up" ? "Create your account" : mode === "recover" ? "New password" : mode === "reset" ? "Reset password" : mode === "link" ? "Private link" : "Sign in"}</h2>
     <p class="note" style="margin:0 0 12px">${biz} books. Everyone who signs in works on the same live numbers.</p>
     <form id="loginForm" style="display:grid;gap:10px">${body}</form>
     <p id="loginMsg" class="note" style="margin:10px 0 0;min-height:1.2em;${bad ? "color:var(--red)" : ""}">${esc(msg || "")}</p></div></div>`;
@@ -67,26 +85,39 @@ function loginHtml(mode, msg, bad){
 function connect(){
   return new Promise(resolve => {
     const db = client();
-    let mode = "in", done = false;
+    let mode = fromResetEmail ? "recover" : "in", done = false, hold = false; const link = fromResetEmail ? null : readLink(); /* hold: a sign-in is being turned into links, or a private link is being tried: do not open the app yet */
     const finish = session => { if (done || !session) return; done = true; FofoStore.email = session.user.email; resolve({ db: makeDb(), email: session.user.email }); };
     const show = (msg, bad) => { const keep = ($("#em") || {}).value || ""; $("#view").innerHTML = loginHtml(mode, msg, bad); if ($("#em")) $("#em").value = keep; const st = $("#status"); if (st) st.textContent = "sign in to continue";
       $("#loginForm").addEventListener("click", e => { const b = e.target.closest("[data-mode]"); if (!b) return; mode = b.dataset.mode; show(); });
       $("#loginForm").addEventListener("submit", submit); const f = $("#em") || $("#pw"); if (f) f.focus(); };
+    const showLinks = (em, pw, session) => { hold = true; $("#view").innerHTML = linksHtml(em, pw); const st = $("#status"); if (st) st.textContent = "private links";
+      $("#linkList").addEventListener("click", async e => { const b = e.target.closest("[data-copy]"); if (!b) return; const inp = b.parentElement.querySelector("[data-link]"); inp.select(); let ok = false; try { await navigator.clipboard.writeText(inp.value); ok = true; } catch (err){ try { ok = document.execCommand("copy"); } catch (e2){} } $("#loginMsg").textContent = ok ? "Copied. Send it to the device that needs it." : "Press and hold the link to copy it."; });
+      $("#linkGo").addEventListener("click", () => { hold = false; finish(session); }); };
     const submit = async e => { e.preventDefault(); const em = ($("#em") || {}).value, pw = ($("#pw") || {}).value; const btn = e.target.querySelector("[type=submit]"); btn.disabled = true; $("#loginMsg").textContent = "…";
       try {
         if (mode === "in"){ const { error } = await db.auth.signInWithPassword({ email: em, password: pw }); if (error) throw error; }
         else if (mode === "up"){ const { data, error } = await db.auth.signUp({ email: em, password: pw, options: { emailRedirectTo: location.origin + location.pathname } }); if (error) throw error;
           if (!data.session){ mode = "in"; show("Account created. Check your email for the confirmation link, then sign in.", false); return; } }
+        else if (mode === "link"){ hold = true; const { data, error } = await db.auth.signInWithPassword({ email: em, password: pw }); if (error){ hold = false; throw error; } showLinks(data.session.user.email || em, pw, data.session); return; }
         else if (mode === "reset"){ const { error } = await db.auth.resetPasswordForEmail(em, { redirectTo: location.origin + location.pathname }); if (error) throw error; mode = "in"; show("If that address has an account, a reset link is on its way.", false); return; }
-        else if (mode === "recover"){ const { error } = await db.auth.updateUser({ password: pw }); if (error) throw error; const { data } = await db.auth.getSession(); finish(data.session); return; }
+        else if (mode === "recover"){ const { error } = await db.auth.updateUser({ password: pw }); if (error) throw error; const { data } = await db.auth.getSession(); if (data.session && data.session.user.email) showLinks(data.session.user.email, pw, data.session); else { hold = false; finish(data.session); } return; }
       } catch (err){ show(err.message || String(err), true); return; }
     };
     db.auth.onAuthStateChange((event, session) => {
-      if (event === "PASSWORD_RECOVERY"){ mode = "recover"; show("", false); return; }
+      if (event === "PASSWORD_RECOVERY"){ mode = "recover"; hold = true; show("", false); return; }
       if (event === "SIGNED_OUT"){ if (done) location.reload(); return; }
-      if (session) finish(session);
+      if (session && !hold) finish(session);
     });
-    db.auth.getSession().then(({ data }) => { if (data.session) finish(data.session); else if (!done && mode !== "recover") show(); });
+    const same = (a, b) => String(a || "").trim().toLowerCase() === String(b || "").trim().toLowerCase();
+    hold = !!link || fromResetEmail; // arriving from a reset email: the new-password form comes first, the app only after the password is saved
+    db.auth.getSession().then(async ({ data }) => { let session = data.session;
+      if (mode === "recover"){ if (session){ if (!$("#loginForm")) show("", false); } else { mode = "in"; hold = false; show("This reset link has expired or was already used. Ask for a new one with Forgot password.", true); } return; }
+      if (link && mode !== "recover" && !(session && same(session.user.email, link.em))){ // a private link signs its own account in, whoever was signed in on this device before
+        const r = await db.auth.signInWithPassword({ email: link.em, password: link.pw }).catch(e => ({ error: e }));
+        if (r.error || !r.data || !r.data.session){ hold = false; if (session) return finish(session); if (!done) show(/invalid|credential/i.test((r.error || {}).message || "") ? "This private link no longer works. Sign in with the password, then make a new link." : "Could not sign in with this private link: " + ((r.error || {}).message || "no connection") + ".", true); return; }
+        session = r.data.session; }
+      hold = false;
+      if (session) finish(session); else if (!done) show(); });
   });
 }
 async function signOut(){ try { await client().auth.signOut(); } catch (e){} location.reload(); }
