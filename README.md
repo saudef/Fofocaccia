@@ -37,6 +37,10 @@ By default anyone who finds the page can create an account and then edit the boo
 - Set `ALLOW_SIGNUP: false` in `config.js` to hide the "Create an account" button.
 - Add people yourself under **Authentication → Users → Invite user**. They get an email, set a password, and sign in.
 
+### Open access (no sign-in at all)
+
+`OPEN_ACCESS: true` in `config.js` removes the sign-in screen: every visitor is let in as a guest (a Supabase anonymous sign-in), on the Tracker and the booth pages alike. It needs **Authentication → Sign In / Providers → Allow anonymous sign-ins** switched on in Supabase; until then the sign-in screen stays, with a note. With it on, anyone who has the address can read, change and delete everything, and sales are recorded as made by "guest". Set it to `false`, or switch anonymous sign-ins off, to bring the sign-in back.
+
 ### Private links (open without the sign-in screen)
 
 On the sign-in screen, **Open without signing in: make a private link** asks for an account's email and password once and returns four links: till, baker's iPad, packaging iPad, and the Tracker. Setting a new password from a reset email shows the same links. A link is the page's address with a key after it (`booth.html#baker~KEY`); opening it signs that account in by itself, so it can be saved as a bookmark or on an iPad's Home Screen and never asks for a password.

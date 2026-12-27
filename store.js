@@ -86,7 +86,7 @@ function connect(){
   return new Promise(resolve => {
     const db = client();
     let mode = fromResetEmail ? "recover" : "in", done = false, hold = false; const link = fromResetEmail ? null : readLink(); /* hold: a sign-in is being turned into links, or a private link is being tried: do not open the app yet */
-    const finish = session => { if (done || !session) return; done = true; FofoStore.email = session.user.email; resolve({ db: makeDb(), email: session.user.email }); };
+    const finish = session => { if (done || !session) return; done = true; const who = session.user.email || "guest"; /* a visitor let in by the public link has no email */ FofoStore.email = who; resolve({ db: makeDb(), email: who }); };
     const show = (msg, bad) => { const keep = ($("#em") || {}).value || ""; $("#view").innerHTML = loginHtml(mode, msg, bad); if ($("#em")) $("#em").value = keep; const st = $("#status"); if (st) st.textContent = "sign in to continue";
       $("#loginForm").addEventListener("click", e => { const b = e.target.closest("[data-mode]"); if (!b) return; mode = b.dataset.mode; show(); });
       $("#loginForm").addEventListener("submit", submit); const f = $("#em") || $("#pw"); if (f) f.focus(); };
@@ -109,12 +109,16 @@ function connect(){
       if (session && !hold) finish(session);
     });
     const same = (a, b) => String(a || "").trim().toLowerCase() === String(b || "").trim().toLowerCase();
-    hold = !!link || fromResetEmail; // arriving from a reset email: the new-password form comes first, the app only after the password is saved
+    hold = !!link || fromResetEmail || !!cfg.OPEN_ACCESS; // arriving from a reset email: the new-password form comes first, the app only after the password is saved
     db.auth.getSession().then(async ({ data }) => { let session = data.session;
       if (mode === "recover"){ if (session){ if (!$("#loginForm")) show("", false); } else { mode = "in"; hold = false; show("This reset link has expired or was already used. Ask for a new one with Forgot password.", true); } return; }
       if (link && mode !== "recover" && !(session && same(session.user.email, link.em))){ // a private link signs its own account in, whoever was signed in on this device before
         const r = await db.auth.signInWithPassword({ email: link.em, password: link.pw }).catch(e => ({ error: e }));
         if (r.error || !r.data || !r.data.session){ hold = false; if (session) return finish(session); if (!done) show(/invalid|credential/i.test((r.error || {}).message || "") ? "This private link no longer works. Sign in with the password, then make a new link." : "Could not sign in with this private link: " + ((r.error || {}).message || "no connection") + ".", true); return; }
+        session = r.data.session; }
+      if (!session && cfg.OPEN_ACCESS){ // public link: no sign-in screen, the page lets every visitor in as a guest. Needs "Allow anonymous sign-ins" switched on in Supabase.
+        const r = await db.auth.signInAnonymously().catch(e => ({ error: e }));
+        if (r.error || !r.data || !r.data.session){ hold = false; if (!done) show(/anonymous|disabled/i.test((r.error || {}).message || "") ? "Opening without sign-in is not switched on yet: in Supabase, turn on Allow anonymous sign-ins." : "Could not open without sign-in: " + ((r.error || {}).message || "no connection") + ".", true); return; }
         session = r.data.session; }
       hold = false;
       if (session) finish(session); else if (!done) show(); });
