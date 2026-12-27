@@ -328,7 +328,12 @@ body.bx-on main{padding:0;max-width:none}
 body.bx-on .toast{border:0;border-radius:14px;box-shadow:0 8px 24px rgba(38,35,31,.25);font-family:var(--body);font-weight:600;text-transform:none;letter-spacing:0;padding:12px 18px}
 /* to prepare: tickets for the person cutting, read from a step away, each ticked when the customer has the order */
 .bx-top__prep.is-on{background:var(--gold);color:var(--ink) !important}.bx-top__prep b{display:inline-block;min-width:22px;margin-inline-start:4px;padding:2px 6px;border-radius:999px;background:var(--ink);color:var(--cream);font-size:12px;text-align:center}
-.bx-top__prep + .bx-top__today{margin-inline-start:0}
+.bx-top__prep + .bx-top__today,.bx-top__prep + .bx-top__prep{margin-inline-start:0}
+.bx-top__today{min-width:0;flex-shrink:1;overflow:hidden;text-overflow:ellipsis}.bx-top__prep,.bx-top__out{flex:none}
+.bx-tk--ready{border-color:var(--olive)}.bx-tk__call{font-family:var(--d);font-weight:900;font-size:46px;line-height:1.05;color:var(--ink);overflow-wrap:anywhere}.bx[dir=rtl] .bx-tk__call{font-weight:400}
+.bx-tks--ready{grid-template-columns:repeat(auto-fill,minmax(320px,1fr))}
+.bx-tk--coming{box-shadow:none;border:1px dashed #cdbf9f;background:transparent}.bx-tk--coming .bx-tk__no{font-size:26px;color:var(--muted)}.bx-tk--coming .bx-tk__r{font-size:15px}.bx-tk--coming .bx-tk__r .bx-crop{width:34px;height:34px;border-radius:9px}.bx-tk--coming .bx-btn{min-height:44px;flex:none}
+.bx-dot.is-mid{background:var(--olive)}
 .bx-shut{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:10px 14px;border-radius:16px;background:var(--ink);color:var(--cream)}.bx-shut b{font-size:15px}.bx-shut .bx-btn{flex:none;min-height:42px;min-width:0;color:var(--ink) !important}
 .bx-choice:disabled{opacity:.45;filter:grayscale(.4)}.bx-choice:disabled .bx-art{animation:none}
 .bx-cl{max-width:560px}.bx-cl__r{display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:44px;font-size:15px}.bx-cl__r span:first-child{color:var(--muted);font-weight:600}.bx-cl__r b{font-size:17px}
