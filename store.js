@@ -24,16 +24,25 @@ function makeDb(){
     (docCbs.get(path) || []).forEach(cb => cb(snap(path, data)));
     const [name, id] = splitPath(path); const c = colls.get(name);
     if (c){ if (data == null) c.rows.delete(id); else c.rows.set(id, data); emitColl(name); } };
-  let live = false;
+  let live = false, joined = false, lastSync = 0, writes = 0;
+  // A screen that slept, lost its connection or sat in the background misses the changes made meanwhile, and they are not sent again.
+  // So when it wakes, comes back online or reconnects, it reads everything it follows afresh.
+  const resync = force => { if (!live || (!force && Date.now() - lastSync < 5000)) return; lastSync = Date.now(); const w = writes;
+    colls.forEach((c, name) => db.from("docs").select("path,data").eq("collection", name).then(({ data, error }) => { if (error || !data) return;
+      if (w !== writes){ setTimeout(() => resync(true), 1500); return; } // something was saved from here meanwhile: read again rather than show the older list
+      c.rows = new Map(data.map(r => [splitPath(r.path)[1], r.data])); emitColl(name); }, () => {}));
+    docCbs.forEach((cbs, path) => { if (cbs.size) db.from("docs").select("data").eq("path", path).maybeSingle().then(({ data, error }) => { if (!error && w === writes) cbs.forEach(cb => cb(snap(path, data ? data.data : null))); }, () => {}); }); };
+  if (typeof document !== "undefined") document.addEventListener("visibilitychange", () => { if (!document.hidden) resync(); });
+  if (typeof window !== "undefined") window.addEventListener("online", () => resync());
   const goLive = () => { if (live) return; live = true;
     db.channel("docs-live").on("postgres_changes", { event: "*", schema: "public", table: "docs" }, p => {
       const row = p.eventType === "DELETE" ? p.old : p.new; if (!row || !row.path) return;
       apply(row.path, p.eventType === "DELETE" ? null : row.data);
-    }).subscribe(); };
+    }).subscribe(st => { if (st === "SUBSCRIBED"){ if (joined) resync(); joined = true; } }); };
   const doc = path => ({
     async get(){ const { data, error } = await db.from("docs").select("data").eq("path", path).maybeSingle(); if (error) throw error; return snap(path, data ? data.data : null); },
-    async set(body){ const { error } = await db.from("docs").upsert({ path, data: body }, { onConflict: "path" }); if (error) throw error; apply(path, body); },
-    async delete(){ const { error } = await db.from("docs").delete().eq("path", path); if (error) throw error; apply(path, null); },
+    async set(body){ const { error } = await db.from("docs").upsert({ path, data: body }, { onConflict: "path" }); if (error) throw error; writes++; apply(path, body); },
+    async delete(){ const { error } = await db.from("docs").delete().eq("path", path); if (error) throw error; writes++; apply(path, null); },
     onSnapshot(cb, onErr){ goLive(); if (!docCbs.has(path)) docCbs.set(path, new Set()); docCbs.get(path).add(cb);
       this.get().then(cb).catch(onErr || console.warn); return () => docCbs.get(path).delete(cb); }
   });
@@ -45,7 +54,7 @@ function makeDb(){
       return () => c.cbs.delete(cb); }
   });
   const bulkSet = async rows => { // [{path, data}] in chunks; used by the backup importer
-    for (let i = 0; i < rows.length; i += 200){ const part = rows.slice(i, i + 200); const { error } = await db.from("docs").upsert(part.map(r => ({ path: r.path, data: r.data })), { onConflict: "path" }); if (error) throw error; part.forEach(r => apply(r.path, r.data)); } };
+    for (let i = 0; i < rows.length; i += 200){ const part = rows.slice(i, i + 200); const { error } = await db.from("docs").upsert(part.map(r => ({ path: r.path, data: r.data })), { onConflict: "path" }); if (error) throw error; writes++; part.forEach(r => apply(r.path, r.data)); } };
   return { doc, collection, bulkSet };
 }
 
