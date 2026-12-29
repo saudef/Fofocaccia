@@ -236,6 +236,9 @@ body.bx-on main{padding:0;max-width:none}
 .bx-chips--row{display:flex;flex-wrap:wrap}
 .bx-chip{min-height:48px;padding:4px 12px;border-radius:14px;border:1px solid var(--rule);background:var(--card);font-size:13px;font-weight:600;line-height:1.15;text-align:center}
 .bx-chip.is-on{background:var(--olive);border-color:var(--olive);color:var(--cream) !important}
+.bx-chip--gift{border-style:dashed}.bx-chip--gift.is-on{background:var(--gold);border-color:var(--gold);border-style:solid;color:#26231f !important}
+.bx-gift{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:-4px 0 10px;padding:9px 12px;border-radius:12px;background:color-mix(in srgb,var(--gold) 22%,transparent);font-weight:700;font-size:14px}.bx-gift b{font-weight:800}
+.bx-tag--gift{background:var(--gold);color:#26231f}.bx-stats .bx-stats__gift{background:color-mix(in srgb,var(--gold) 22%,var(--card))}
 .bx-big{display:flex;align-items:center;justify-content:center;width:100%;min-height:62px;flex:none;border:0;border-radius:18px;background:var(--tan);color:var(--muted) !important;font-family:var(--d) !important;font-weight:900;font-size:24px;text-align:center}
 .bx-big--on{background:var(--gold);color:var(--ink) !important}
 .bx-add{margin-top:auto;position:sticky;bottom:14px}
